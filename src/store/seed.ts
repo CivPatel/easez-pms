@@ -297,6 +297,8 @@ export function createSeededStore(): MemoryStore {
       assessedFeeMinor: 0n,
       specialRequests: null,
       internalNotes: null,
+      actualCheckInAt: null,
+      actualCheckOutAt: null,
       cancelledAt: null,
       cancellationReason: null,
       noShowAt: null,

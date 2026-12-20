@@ -153,7 +153,8 @@
     <!-- Authenticated Console -->
     <section id="view-app" class="hidden">
       <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="calendar">30-Day Calendar</button>
+        <button class="tab active" data-tab="frontdesk">Front Desk</button>
+        <button class="tab" data-tab="calendar">30-Day Calendar</button>
         <button class="tab" data-tab="reservations">Reservations</button>
         <button class="tab" data-tab="guests">Guests</button>
         <button class="tab" data-tab="availability">Availability &amp; Quotes</button>
@@ -164,7 +165,21 @@
         <button class="tab" data-tab="audit">Audit Log</button>
       </div>
 
-      <div id="tab-calendar" class="card">
+      <div id="tab-frontdesk" class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px">
+          <h2 style="margin:0">Front Desk Operations (FR-030–FR-038)</h2>
+          <button type="button" class="secondary" onclick="loadFrontDesk()">Refresh Queues</button>
+        </div>
+        <div id="fd-summary" class="grid" style="margin-bottom:14px"></div>
+        <h3>Expected Arrivals</h3>
+        <div id="fd-arrivals" class="table-wrap" style="margin-bottom:14px"></div>
+        <h3>In-House Guests</h3>
+        <div id="fd-inhouse" class="table-wrap" style="margin-bottom:14px"></div>
+        <h3>Expected Departures &amp; Exceptions</h3>
+        <div id="fd-departures" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-calendar" class="card hidden">
         <div class="row" style="justify-content:space-between; margin-bottom:12px">
           <h2 style="margin:0">30-Day Room Availability Calendar (FR-015)</h2>
           <div class="row">
@@ -324,6 +339,7 @@
       document.querySelectorAll('[id^="tab-"]').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
 
       try {
+        if (tab === 'frontdesk') await loadFrontDesk();
         if (tab === 'calendar') await loadCalendar();
         if (tab === 'reservations') await loadReservations();
         if (tab === 'guests') await loadGuests();
@@ -341,6 +357,61 @@
         if (old) old.remove();
         target.appendChild(msg);
       }
+    }
+
+    async function loadFrontDesk() {
+      const q = await api('/api/v1/front-desk/queues');
+      document.getElementById('fd-summary').innerHTML = `
+        <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:17px">${q.businessDate}</div></div>
+        <div class="kpi"><div class="label">Arrivals Today</div><div class="value">${q.arrivals.length}</div></div>
+        <div class="kpi"><div class="label">In-House Guests</div><div class="value">${q.inHouse.length}</div></div>
+        <div class="kpi"><div class="label">Departures Due</div><div class="value">${q.departures.length}</div></div>
+        <div class="kpi"><div class="label">Exceptions</div><div class="value">${q.exceptions.length}</div></div>
+      `;
+      const rowHtml = (r, actions) => `<tr>
+        <td><strong>${r.confirmationNumber}</strong></td>
+        <td>${r.guestName}</td>
+        <td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td>
+        <td>${r.checkInDate} → ${r.checkOutDate}</td>
+        <td><span class="pill ${r.status === 'checked_in' ? 'ok' : 'warn'}">${r.status}</span></td>
+        <td>${actions}</td>
+      </tr>`;
+
+      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Actions</th></tr></thead><tbody>${q.arrivals.map((r) => rowHtml(r, `<button type="button" style="font-size:12px;padding:4px 8px" onclick="fdCheckIn('${r.id}')">Check In</button>`)).join('')}</tbody></table>`
+        : '<p class="muted">No remaining arrivals for today.</p>';
+      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Actions</th></tr></thead><tbody>${q.inHouse.map((r) => rowHtml(r, `<button type="button" class="secondary" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" style="font-size:12px;padding:4px 8px" onclick="fdCheckOut('${r.id}')">Check Out</button>`)).join('')}</tbody></table>`
+        : '<p class="muted">No guests currently checked in.</p>';
+      document.getElementById('fd-departures').innerHTML = (q.departures.length || q.exceptions.length)
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Note</th></tr></thead><tbody>${[...q.departures, ...q.exceptions].map((r) => rowHtml(r, r.status === 'checked_in' ? 'Departure due' : 'Needs attention')).join('')}</tbody></table>`
+        : '<p class="muted">No departures or exceptions right now.</p>';
+    }
+
+    async function fdCheckIn(id) {
+      try {
+        await api(`/api/v1/front-desk/reservations/${id}/check-in`, { method: 'POST', body: JSON.stringify({ depositSatisfied: true }) });
+        flash('Guest checked in successfully.');
+        await loadFrontDesk();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function fdCheckOut(id) {
+      try {
+        await api(`/api/v1/front-desk/reservations/${id}/check-out`, { method: 'POST', body: JSON.stringify({ balanceSettled: true }) });
+        flash('Guest checked out; room marked dirty & turnover task queued.');
+        await loadFrontDesk();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function fdExtend(id, currentOut) {
+      const nextOut = prompt('New check-out date (YYYY-MM-DD):', currentOut);
+      if (!nextOut || nextOut === currentOut) return;
+      try {
+        const res = await api(`/api/v1/front-desk/reservations/${id}/stay-dates`, { method: 'POST', body: JSON.stringify({ newCheckOutDate: nextOut }) });
+        flash(`Stay updated to ${nextOut} (delta: ${fmtMoney(res.priceDeltaMinor, state.session.activeProperty.currencyCode)}).`);
+        await loadFrontDesk();
+      } catch (e) { flash(e.message, 'err'); }
     }
 
     async function loadRoomTypeDropdowns() {
@@ -522,7 +593,7 @@
         state.session = session;
         renderHeader();
         flash(`Signed in to ${session.activeProperty.name} as ${session.role}.`);
-        loadTab('calendar');
+        loadTab(session.role === 'housekeeping' ? 'rooms' : 'frontdesk');
       } catch (e) {
         flash(e.message, 'err');
       }
@@ -615,7 +686,7 @@
     document.getElementById('cal-type-filter').addEventListener('change', () => loadCalendar());
 
     // Resume existing session if cookie is valid
-    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); loadTab('calendar'); }).catch(() => renderHeader());
+    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); loadTab(session.role === 'housekeeping' ? 'rooms' : 'frontdesk'); }).catch(() => renderHeader());
   </script>
 </body>
 </html>

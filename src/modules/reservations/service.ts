@@ -464,6 +464,8 @@ export class ReservationService {
         assessedFeeMinor: 0n,
         specialRequests: input.specialRequests?.trim() || null,
         internalNotes: input.internalNotes?.trim() || null,
+        actualCheckInAt: null,
+        actualCheckOutAt: null,
         cancelledAt: null,
         cancellationReason: null,
         noShowAt: null,

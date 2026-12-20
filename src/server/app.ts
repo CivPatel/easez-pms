@@ -9,6 +9,7 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { PmsError, toSafeErrorBody, validationError } from '../core/errors.ts';
 import { assertPermission, type PermissionKey, type StaffRole } from '../core/rbac.ts';
+import { FrontDeskService } from '../modules/front-desk/service.ts';
 import { IdentityService, type AuthContext } from '../modules/identity/service.ts';
 import { InventoryService } from '../modules/inventory/service.ts';
 import { ReservationService } from '../modules/reservations/service.ts';
@@ -24,6 +25,7 @@ export interface AppInstance {
   readonly identity: IdentityService;
   readonly inventory: InventoryService;
   readonly reservations: ReservationService;
+  readonly frontDesk: FrontDeskService;
 }
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -102,6 +104,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
   const identity = new IdentityService(store);
   const inventory = new InventoryService(store);
   const reservations = new ReservationService(store, inventory);
+  const frontDesk = new FrontDeskService(store, reservations);
   const publicDir = options?.publicDir ?? resolve(process.cwd(), 'public');
 
   let cachedIndexHtml: string | null = null;
@@ -587,6 +590,82 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         return sendJson(res, 200, cal, correlationId);
       }
 
+      // Front Desk Operations (FR-030 to FR-038)
+      if (method === 'GET' && path === '/api/v1/front-desk/queues') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, frontDesk.getQueues(ctx), correlationId);
+      }
+
+      const fdAssignMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/assign-room$/);
+      if (method === 'POST' && fdAssignMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const reservation = await frontDesk.assignRoom(ctx, fdAssignMatch[1]!, requireString(body, 'roomId'));
+        return sendJson(res, 200, { reservation }, correlationId);
+      }
+
+      const fdCheckInMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/check-in$/);
+      if (method === 'POST' && fdCheckInMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const reservation = await frontDesk.checkIn(ctx, fdCheckInMatch[1]!, {
+          ...(typeof body.roomId === 'string' && body.roomId ? { roomId: body.roomId } : {}),
+          ...(typeof body.depositSatisfied === 'boolean' ? { depositSatisfied: body.depositSatisfied } : {}),
+          ...(typeof body.allowReadinessException === 'boolean' ? { allowReadinessException: body.allowReadinessException } : {}),
+          ...(typeof body.exceptionReason === 'string' ? { exceptionReason: body.exceptionReason } : {}),
+        });
+        return sendJson(res, 200, { reservation }, correlationId);
+      }
+
+      const fdStayDatesMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/stay-dates$/);
+      if (method === 'POST' && fdStayDatesMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = await frontDesk.extendOrShortenStay(ctx, fdStayDatesMatch[1]!, requireString(body, 'newCheckOutDate'));
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      const fdTransferMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/transfer$/);
+      if (method === 'POST' && fdTransferMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = await frontDesk.transferRoom(ctx, fdTransferMatch[1]!, requireString(body, 'newRoomId'), requireString(body, 'reason'));
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      const fdCheckOutMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/check-out$/);
+      if (method === 'POST' && fdCheckOutMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = frontDesk.checkOut(ctx, fdCheckOutMatch[1]!, {
+          ...(typeof body.balanceSettled === 'boolean' ? { balanceSettled: body.balanceSettled } : {}),
+          ...(typeof body.exceptionReason === 'string' ? { exceptionReason: body.exceptionReason } : {}),
+        });
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      const fdReopenMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/reopen$/);
+      if (method === 'POST' && fdReopenMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const reservation = frontDesk.reopenStay(ctx, fdReopenMatch[1]!, requireString(body, 'reason'));
+        return sendJson(res, 200, { reservation }, correlationId);
+      }
+
+      const fdNoteMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/notes$/);
+      if (method === 'POST' && fdNoteMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const event = frontDesk.addOperationalNote(ctx, fdNoteMatch[1]!, requireString(body, 'note'));
+        return sendJson(res, 201, { event }, correlationId);
+      }
+
+      const fdTimelineMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/timeline$/);
+      if (method === 'GET' && fdTimelineMatch) {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { timeline: frontDesk.getTimeline(ctx, fdTimelineMatch[1]!) }, correlationId);
+      }
+
       // Audit events (NFR-013)
       if (method === 'GET' && path === '/api/v1/audit-events') {
         const ctx = requireAuth(req, correlationId);
@@ -607,7 +686,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
     }
   });
 
-  return { server, store, identity, inventory, reservations };
+  return { server, store, identity, inventory, reservations, frontDesk };
 }
 
 function formatAuthContext(ctx: AuthContext) {

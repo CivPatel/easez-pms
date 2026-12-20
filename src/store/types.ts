@@ -50,6 +50,8 @@ export interface ReservationRecord {
   assessedFeeMinor: bigint; // cancellation / no-show fee (FR-023, FR-024)
   specialRequests: string | null;
   internalNotes: string | null;
+  actualCheckInAt: string | null;  // FR-032
+  actualCheckOutAt: string | null; // FR-036
   cancelledAt: string | null;
   cancellationReason: string | null;
   noShowAt: string | null;
@@ -273,6 +275,41 @@ export interface RateOverrideRecord {
   readonly currencyCode: string;
   readonly actorUserId: string;
   readonly reason: string;
+  readonly createdAt: string;
+}
+
+export type TaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+export type HkTaskStatus = 'unassigned' | 'assigned' | 'in_progress' | 'completed' | 'cancelled';
+
+export interface HousekeepingTaskRecord {
+  id: string;
+  propertyId: string;
+  roomId: string;
+  taskType: 'turnover' | 'stayover' | 'deep_clean' | 'inspection';
+  dueDate: string;
+  priority: TaskPriority;
+  status: HkTaskStatus;
+  assignedToUserId: string | null;
+  operationalNotes: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  inspectedByUserId: string | null;
+  inspectedAt: string | null;
+  inspectionNotes: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RoomStatusEventRecord {
+  readonly id: string;
+  readonly propertyId: string;
+  readonly roomId: string;
+  readonly dimension: 'occupancy' | 'cleanliness' | 'operational';
+  readonly fromValue: string | null;
+  readonly toValue: string;
+  readonly reason: string | null;
+  readonly actorUserId: string | null;
   readonly createdAt: string;
 }
 

@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   AuditEventRecord,
   GuestRecord,
+  HousekeepingTaskRecord,
   IntegrationEventRecord,
   InventoryCommitmentRecord,
   MembershipRecord,
@@ -22,6 +23,7 @@ import type {
   ReservationStatusEventRecord,
   RoomBlockRecord,
   RoomRecord,
+  RoomStatusEventRecord,
   RoomTypeRecord,
   SessionRecord,
   TaxRuleRecord,
@@ -43,6 +45,7 @@ export class MemoryStore {
   readonly commitments = new Map<string, InventoryCommitmentRecord>();
   readonly guests = new Map<string, GuestRecord>();
   readonly reservations = new Map<string, ReservationRecord>();
+  readonly housekeepingTasks = new Map<string, HousekeepingTaskRecord>();
 
   // Per-property monotonic sequences for unique human-readable confirmation numbers (FR-021)
   private readonly confirmationSeqs = new Map<string, number>();
@@ -51,6 +54,7 @@ export class MemoryStore {
   private readonly _rateOverrides: RateOverrideRecord[] = [];
   private readonly _rateSnapshots: ReservationRateSnapshotRecord[] = [];
   private readonly _reservationEvents: ReservationStatusEventRecord[] = [];
+  private readonly _roomStatusEvents: RoomStatusEventRecord[] = [];
   private readonly _integrationEvents: IntegrationEventRecord[] = [];
   private readonly _auditEvents: AuditEventRecord[] = [];
 
@@ -112,6 +116,20 @@ export class MemoryStore {
 
   getIntegrationEventsForProperty(propertyId: string): readonly IntegrationEventRecord[] {
     return this._integrationEvents.filter((e) => e.propertyId === propertyId).slice().reverse();
+  }
+
+  appendRoomStatusEvent(event: Omit<RoomStatusEventRecord, 'id' | 'createdAt'>): RoomStatusEventRecord {
+    const entry: RoomStatusEventRecord = Object.freeze({
+      ...event,
+      id: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    this._roomStatusEvents.push(entry);
+    return entry;
+  }
+
+  getRoomStatusEvents(propertyId: string, roomId: string): readonly RoomStatusEventRecord[] {
+    return this._roomStatusEvents.filter((e) => e.propertyId === propertyId && e.roomId === roomId);
   }
 
   appendRateOverride(record: Omit<RateOverrideRecord, 'id' | 'createdAt'>): RateOverrideRecord {
