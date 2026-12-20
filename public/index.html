@@ -705,6 +705,27 @@
                 <button type="button" class="btn secondary" onclick="refreshWizardAvailability()">Update Rates</button>
               </div>
               <div id="wiz-room-list" class="room-pick-grid"><p class="muted">Loading available rooms &amp; rates…</p></div>
+
+              <div class="card" style="background:#fafbfd;box-shadow:none;margin-top:16px;border-style:dashed" id="wiz-rate-override-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+                  <strong>Update / Override Nightly Rate <span class="muted" style="font-weight:400">(optional, audited — FR-017)</span></strong>
+                  <span id="wiz-override-perm-badge" class="pill ok">Authorized</span>
+                </div>
+                <div class="row" id="wiz-override-fields">
+                  <div class="field" style="min-width:165px">
+                    <label for="wiz-custom-rate">Custom rate per night ($)</label>
+                    <input id="wiz-custom-rate" type="number" min="0" step="0.01" placeholder="e.g. 129.00" />
+                  </div>
+                  <div class="field" style="flex:1;min-width:200px">
+                    <label for="wiz-override-reason">Reason for rate update</label>
+                    <input id="wiz-override-reason" type="text" placeholder="e.g. Walk-in negotiation, AAA discount, Corporate" />
+                  </div>
+                  <button type="button" class="btn secondary" onclick="applyWizardRateOverride()">Apply Rate</button>
+                  <button type="button" class="btn secondary" onclick="resetWizardRateOverride()">Reset</button>
+                </div>
+                <div id="wiz-override-note" class="muted hidden" style="margin-top:6px"></div>
+              </div>
+
               <div style="display:flex;justify-content:flex-end;margin-top:18px">
                 <button type="button" class="btn lg" id="wiz-next-1" onclick="goWizardStep(2)">Continue to Guest Info →</button>
               </div>
@@ -970,6 +991,8 @@
       results: [],
       selectedRoomTypeId: null,
       payMethod: 'card',
+      overrideRateMinor: null,
+      overrideReason: '',
     };
     let sseSource = null;
 
@@ -1062,6 +1085,24 @@
       wiz.nights = diffNights(wiz.checkIn, wiz.checkOut);
       wiz.selectedRoomTypeId = preselectRoomTypeId;
       wiz.payMethod = 'card';
+      wiz.overrideRateMinor = null;
+      wiz.overrideReason = '';
+      document.getElementById('wiz-custom-rate').value = '';
+      document.getElementById('wiz-override-reason').value = '';
+
+      const canOverride = ['owner_admin', 'manager'].includes(state.session.role) ||
+        (state.session.delegatedGrants || []).includes('reservations.rate_override');
+      document.getElementById('wiz-override-perm-badge').className = `pill ${canOverride ? 'ok' : 'warn'}`;
+      document.getElementById('wiz-override-perm-badge').textContent = canOverride ? 'Authorized' : 'Manager / Owner required';
+      document.getElementById('wiz-override-fields').classList.toggle('hidden', !canOverride);
+      const note = document.getElementById('wiz-override-note');
+      if (!canOverride) {
+        note.classList.remove('hidden');
+        note.textContent = 'To override room rates on create/walk-in, sign in as Manager/Owner or grant reservations.rate_override to Front Desk.';
+      } else {
+        note.classList.add('hidden');
+        note.textContent = '';
+      }
 
       document.getElementById('wiz-title').textContent = source === 'walk_in' ? 'Walk-In Check-In / Booking' : 'Create Reservation';
       document.getElementById('wiz-in').value = wiz.checkIn;
@@ -1184,6 +1225,69 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function computeEffectiveWizardPricing(picked) {
+      const q = picked.quote;
+      if (wiz.overrideRateMinor === null) {
+        return {
+          overridden: false,
+          subtotalMinor: BigInt(q.subtotalMinor),
+          taxTotalMinor: BigInt(q.taxTotalMinor),
+          estimatedTotalMinor: BigInt(q.estimatedTotalMinor),
+          depositRequiredMinor: BigInt(q.depositRequiredMinor),
+          currencyCode: q.currencyCode,
+        };
+      }
+      const subtotalMinor = BigInt(wiz.overrideRateMinor) * BigInt(wiz.nights);
+      // Scale exclusive taxes proportionally from base quote rules
+      let exclTax = 0n;
+      let totalTax = 0n;
+      for (const t of q.taxes || []) {
+        const amt = (subtotalMinor * BigInt(t.rateBps) + 5000n) / 10000n;
+        totalTax += amt;
+        if (t.mode === 'exclusive') exclTax += amt;
+      }
+      const estimatedTotalMinor = subtotalMinor + exclTax;
+      const origTotal = BigInt(q.estimatedTotalMinor);
+      const depRatioBps = origTotal > 0n ? (BigInt(q.depositRequiredMinor) * 10000n) / origTotal : 0n;
+      const depositRequiredMinor = (estimatedTotalMinor * depRatioBps + 5000n) / 10000n;
+      return {
+        overridden: true,
+        subtotalMinor,
+        taxTotalMinor: totalTax,
+        estimatedTotalMinor,
+        depositRequiredMinor,
+        currencyCode: q.currencyCode,
+      };
+    }
+
+    function applyWizardRateOverride() {
+      const raw = document.getElementById('wiz-custom-rate').value.trim();
+      const reason = document.getElementById('wiz-override-reason').value.trim();
+      if (raw === '' || Number.isNaN(Number(raw)) || Number(raw) < 0) {
+        return flash('Enter a valid non-negative nightly rate (e.g. 129.00).', 'err');
+      }
+      if (!reason) {
+        return flash('Enter a reason for updating the rate (required for audit).', 'err');
+      }
+      wiz.overrideRateMinor = Math.round(Number(raw) * 100);
+      wiz.overrideReason = reason;
+      const note = document.getElementById('wiz-override-note');
+      note.classList.remove('hidden');
+      note.innerHTML = `<span class="pill ok">Custom rate applied</span> ${fmtPrice(String(wiz.overrideRateMinor))}/night — ${reason}`;
+      updateWizardSummary();
+      flash(`Rate updated to ${fmtPrice(String(wiz.overrideRateMinor))}/night.`);
+    }
+
+    function resetWizardRateOverride() {
+      wiz.overrideRateMinor = null;
+      wiz.overrideReason = '';
+      document.getElementById('wiz-custom-rate').value = '';
+      document.getElementById('wiz-override-reason').value = '';
+      document.getElementById('wiz-override-note').classList.add('hidden');
+      updateWizardSummary();
+      flash('Reverted to standard rate.');
+    }
+
     function updateWizardSummary() {
       const picked = wiz.results.find((r) => r.roomTypeId === wiz.selectedRoomTypeId);
       const body = document.getElementById('wiz-summary-body');
@@ -1192,10 +1296,11 @@
         return;
       }
       const q = picked.quote;
-      const cur = q.currencyCode;
+      const eff = computeEffectiveWizardPricing(picked);
+      const cur = eff.currencyCode;
       const payLabel = wiz.payMethod === 'card' ? 'Card (External Terminal)' : wiz.payMethod === 'cash' ? 'Cash' : 'Pay Later at Check-In';
       const timing = document.getElementById('wiz-pay-timing').value;
-      const collectNow = wiz.payMethod === 'hold' || timing === 'later' ? '0' : timing === 'full' ? q.estimatedTotalMinor : q.depositRequiredMinor;
+      const collectNow = wiz.payMethod === 'hold' || timing === 'later' ? 0n : timing === 'full' ? eff.estimatedTotalMinor : eff.depositRequiredMinor;
 
       body.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink)">
@@ -1203,13 +1308,14 @@
           <div style="display:flex;justify-content:space-between"><span class="muted">Duration</span><span class="pill ok">${wiz.nights} ${wiz.nights === 1 ? 'night' : 'nights'}</span></div>
           <div style="display:flex;justify-content:space-between"><span class="muted">Room Type</span><strong>${picked.name}</strong></div>
           <div style="display:flex;justify-content:space-between"><span class="muted">Guests</span><span>${document.getElementById('wiz-adults').value} adult(s), ${document.getElementById('wiz-children').value} child</span></div>
+          ${eff.overridden ? `<div style="display:flex;justify-content:space-between"><span class="muted">Rate Override</span><span class="pill warn">${fmtPrice(String(wiz.overrideRateMinor))}/nt</span></div>` : ''}
           <hr style="border:none;border-top:1px solid var(--border);margin:4px 0">
-          <div style="display:flex;justify-content:space-between"><span class="muted">Room Subtotal</span><span>${fmtMoney(q.subtotalMinor, cur)}</span></div>
-          <div style="display:flex;justify-content:space-between"><span class="muted">Taxes &amp; Fees</span><span>${fmtMoney(q.taxTotalMinor, cur)}</span></div>
-          <div style="display:flex;justify-content:space-between;font-size:17px"><strong>Est. Total</strong><strong>${fmtMoney(q.estimatedTotalMinor, cur)}</strong></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Room Subtotal</span><span>${eff.overridden ? `<s class="muted" style="margin-right:6px">${fmtPrice(q.subtotalMinor)}</s>` : ''}${fmtMoney(eff.subtotalMinor.toString(), cur)}</span></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Taxes &amp; Fees</span><span>${fmtMoney(eff.taxTotalMinor.toString(), cur)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:17px"><strong>Est. Total</strong><strong>${fmtMoney(eff.estimatedTotalMinor.toString(), cur)}</strong></div>
           <hr style="border:none;border-top:1px solid var(--border);margin:4px 0">
           <div style="display:flex;justify-content:space-between"><span class="muted">Payment</span><strong>${payLabel}</strong></div>
-          <div style="display:flex;justify-content:space-between"><span class="muted">Due Now</span><strong style="color:var(--blue)">${fmtMoney(collectNow, cur)}</strong></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Due Now</span><strong style="color:var(--blue)">${fmtMoney(collectNow.toString(), cur)}</strong></div>
         </div>
       `;
     }
@@ -1238,13 +1344,15 @@
             bookingSource: document.getElementById('wiz-source').value,
             specialRequests: document.getElementById('wiz-notes').value.trim() || undefined,
             sendEmailConfirmation: true,
+            ...(wiz.overrideRateMinor !== null ? { rateOverride: { nightlyRateMinor: wiz.overrideRateMinor, reason: wiz.overrideReason } } : {}),
           }),
         });
 
+        const eff = computeEffectiveWizardPricing(picked);
         const timing = document.getElementById('wiz-pay-timing').value;
         let paymentNote = 'Payment scheduled at check-in.';
         if (wiz.payMethod !== 'hold' && timing !== 'later') {
-          const amountMinor = Number(timing === 'full' ? picked.quote.estimatedTotalMinor : picked.quote.depositRequiredMinor);
+          const amountMinor = Number(timing === 'full' ? eff.estimatedTotalMinor : eff.depositRequiredMinor);
           if (amountMinor > 0) {
             const ref = document.getElementById('wiz-pay-ref').value.trim() || `${wiz.payMethod.toUpperCase()}-${Date.now().toString().slice(-6)}`;
             await api(`/api/v1/folios/${created.reservation.id}/payments`, {

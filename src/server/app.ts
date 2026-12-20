@@ -507,6 +507,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         const ctx = requireAuth(req, correlationId);
         const body = await readJsonBody(req);
         const guestObj = typeof body.guest === 'object' && body.guest !== null ? (body.guest as Record<string, unknown>) : undefined;
+        const rateOvObj = typeof body.rateOverride === 'object' && body.rateOverride !== null ? (body.rateOverride as Record<string, unknown>) : undefined;
         const result = await reservations.createReservation(ctx, {
           ...(typeof body.guestId === 'string' && body.guestId.trim() ? { guestId: body.guestId.trim() } : {}),
           ...(guestObj
@@ -530,6 +531,14 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
           ...(typeof body.specialRequests === 'string' ? { specialRequests: body.specialRequests } : {}),
           ...(typeof body.internalNotes === 'string' ? { internalNotes: body.internalNotes } : {}),
           ...(typeof body.sendEmailConfirmation === 'boolean' ? { sendEmailConfirmation: body.sendEmailConfirmation } : {}),
+          ...(rateOvObj
+            ? {
+                rateOverride: {
+                  nightlyRateMinor: Number(rateOvObj.nightlyRateMinor),
+                  reason: requireString(rateOvObj, 'reason'),
+                },
+              }
+            : {}),
         });
         return sendJson(res, 201, result, correlationId);
       }

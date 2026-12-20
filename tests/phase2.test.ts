@@ -203,4 +203,57 @@ describe('UAT-03 — Reservations, guests, snapshots, merge & 30-day calendar (F
     const crestline = identity.switchActiveProperty(ownerCtx, PROP_CRESTLINE_ID);
     assert.throws(() => reservations.getReservation(crestline, created.reservation.id), /not found/i);
   });
+
+  it('supports audited rate overrides on create & walk-in reservations and enforces permissions (FR-017)', async () => {
+    const { store, reservations, ownerCtx, deskCtx } = setup();
+    const rtStdQ = '44444444-4444-4444-8444-000000000001';
+
+    // Desk without delegated reservations.rate_override is denied
+    await assert.rejects(
+      () =>
+        reservations.createReservation(deskCtx, {
+          guest: { firstName: 'Alex', lastName: 'Rate' },
+          roomTypeId: rtStdQ,
+          checkInDate: '2026-12-20',
+          checkOutDate: '2026-12-22',
+          adults: 2,
+          bookingSource: 'walk_in',
+          rateOverride: { nightlyRateMinor: 11900, reason: 'Walk-in special' },
+        }),
+      /permission/i,
+    );
+
+    // Owner/Manager must provide a non-empty reason
+    await assert.rejects(
+      () =>
+        reservations.createReservation(ownerCtx, {
+          guest: { firstName: 'Alex', lastName: 'Rate' },
+          roomTypeId: rtStdQ,
+          checkInDate: '2026-12-20',
+          checkOutDate: '2026-12-22',
+          adults: 2,
+          bookingSource: 'walk_in',
+          rateOverride: { nightlyRateMinor: 11900, reason: '   ' },
+        }),
+      /reason is required/i,
+    );
+
+    // Owner walk-in with $119.00/nt override (2 nights = $238.00 + 15% tax $35.70 = $273.70)
+    const walkIn = await reservations.createReservation(ownerCtx, {
+      guest: { firstName: 'Alex', lastName: 'Rate' },
+      roomTypeId: rtStdQ,
+      checkInDate: '2026-12-20',
+      checkOutDate: '2026-12-22',
+      adults: 2,
+      bookingSource: 'walk_in',
+      rateOverride: { nightlyRateMinor: 11900, reason: 'Walk-in negotiation' },
+    });
+    assert.equal(walkIn.reservation.quotedSubtotalMinor, '23800');
+    assert.equal(walkIn.reservation.quotedTaxTotalMinor, '3570');
+    assert.equal(walkIn.reservation.quotedTotalMinor, '27370');
+    assert.equal(walkIn.reservation.rateSnapshots[0]?.originalRateMinor, '14900');
+    assert.equal(walkIn.reservation.rateSnapshots[0]?.effectiveRateMinor, '11900');
+    assert.equal(walkIn.reservation.rateSnapshots[0]?.overrideReason, 'Walk-in negotiation');
+    assert.equal(store.getRateOverridesForProperty(PROP_HARBORVIEW_ID).length, 2);
+  });
 });

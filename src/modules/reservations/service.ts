@@ -12,7 +12,7 @@ import {
   getStayNights,
   rangesOverlap,
 } from '../../core/inventory.ts';
-import { divideRound, formatMoney, money } from '../../core/money.ts';
+import { calculateTax, divideRound, formatMoney, money } from '../../core/money.ts';
 import { assertPermission } from '../../core/rbac.ts';
 import type { MemoryStore } from '../../store/memory-store.ts';
 import type { BookingSource, GuestRecord, ReservationRecord } from '../../store/types.ts';
@@ -344,12 +344,26 @@ export class ReservationService {
       specialRequests?: string;
       internalNotes?: string;
       sendEmailConfirmation?: boolean;
+      rateOverride?: {
+        nightlyRateMinor: number;
+        reason: string;
+      };
     },
   ) {
     assertPermission(ctx.membership, ctx.activeProperty.id, 'reservations.write');
     const prop = ctx.activeProperty;
     const source: BookingSource = input.bookingSource ?? 'direct';
     const children = input.children ?? 0;
+
+    if (input.rateOverride) {
+      assertPermission(ctx.membership, prop.id, 'reservations.rate_override');
+      if (!Number.isSafeInteger(input.rateOverride.nightlyRateMinor) || input.rateOverride.nightlyRateMinor < 0) {
+        throw validationError('INVALID_RATE_OVERRIDE', 'Custom nightly rate must be a non-negative integer in minor units.', 'rateOverride.nightlyRateMinor');
+      }
+      if (!input.rateOverride.reason.trim()) {
+        throw validationError('REASON_REQUIRED', 'A reason is required when overriding the nightly rate.', 'rateOverride.reason');
+      }
+    }
 
     if (input.adults < 1 || children < 0) {
       throw validationError('INVALID_GUEST_COUNT', 'At least 1 adult is required.', 'adults');
@@ -419,12 +433,50 @@ export class ReservationService {
         );
       }
 
-      const quote = this.inventory.quoteStayRate(ctx, {
+      const baseQuote = this.inventory.quoteStayRate(ctx, {
         roomTypeId: rt.id,
         ...(input.ratePlanId ? { ratePlanId: input.ratePlanId } : {}),
         checkInDate: input.checkInDate,
         checkOutDate: input.checkOutDate,
       });
+
+      const override = input.rateOverride;
+      const effectiveNights = baseQuote.nights.map((n) => ({
+        stayDate: n.stayDate,
+        originalRateMinor: BigInt(n.rateMinor),
+        effectiveRateMinor: override ? BigInt(override.nightlyRateMinor) : BigInt(n.rateMinor),
+      }));
+
+      let quotedSubtotalMinor = BigInt(baseQuote.subtotalMinor);
+      let quotedTaxTotalMinor = BigInt(baseQuote.taxTotalMinor);
+      let quotedTotalMinor = BigInt(baseQuote.estimatedTotalMinor);
+      let depositRequiredMinor = BigInt(baseQuote.depositRequiredMinor);
+
+      if (override) {
+        quotedSubtotalMinor = effectiveNights.reduce((acc, n) => acc + n.effectiveRateMinor, 0n);
+        const taxRules = Array.from(this.store.taxRules.values()).filter(
+          (t) =>
+            t.propertyId === prop.id &&
+            t.isActive &&
+            t.appliesToRoomNights &&
+            t.effectiveFrom <= input.checkInDate &&
+            (t.effectiveTo === null || t.effectiveTo >= input.checkInDate),
+        );
+        let exclusiveTaxSum = 0n;
+        let allTaxSum = 0n;
+        for (const t of taxRules) {
+          const taxAmt = calculateTax(
+            money(quotedSubtotalMinor, prop.currencyCode),
+            { code: t.code, rateBps: t.rateBps, mode: t.mode },
+            prop.roundingMode,
+          ).amountMinor;
+          allTaxSum += taxAmt;
+          if (t.mode === 'exclusive') exclusiveTaxSum += taxAmt;
+        }
+        quotedTaxTotalMinor = allTaxSum;
+        quotedTotalMinor = quotedSubtotalMinor + exclusiveTaxSum;
+        depositRequiredMinor = divideRound(quotedTotalMinor * BigInt(prop.depositPolicyBps), 10000n, prop.roundingMode);
+      }
 
       const id = randomUUID();
       const year = input.checkInDate.slice(0, 4);
@@ -448,7 +500,7 @@ export class ReservationService {
         confirmationNumber,
         guestId: guestId!,
         roomTypeId: rt.id,
-        ratePlanId: quote.ratePlanId,
+        ratePlanId: baseQuote.ratePlanId,
         assignedRoomId: input.assignedRoomId ?? null,
         status: 'confirmed',
         checkInDate: input.checkInDate,
@@ -456,11 +508,11 @@ export class ReservationService {
         adults: input.adults,
         children,
         bookingSource: source,
-        currencyCode: quote.currencyCode,
-        quotedSubtotalMinor: BigInt(quote.subtotalMinor),
-        quotedTaxTotalMinor: BigInt(quote.taxTotalMinor),
-        quotedTotalMinor: BigInt(quote.estimatedTotalMinor),
-        depositRequiredMinor: BigInt(quote.depositRequiredMinor),
+        currencyCode: baseQuote.currencyCode,
+        quotedSubtotalMinor,
+        quotedTaxTotalMinor,
+        quotedTotalMinor,
+        depositRequiredMinor,
         assessedFeeMinor: 0n,
         specialRequests: input.specialRequests?.trim() || null,
         internalNotes: input.internalNotes?.trim() || null,
@@ -476,19 +528,51 @@ export class ReservationService {
       };
       this.store.reservations.set(id, reservation);
 
-      // FR-019: Snapshot booked nightly rates so later rate edits never mutate this booking
-      for (const n of quote.nights) {
+      // FR-019 & FR-017: Snapshot booked nightly rates + record audited rate overrides
+      for (const n of effectiveNights) {
         this.store.appendRateSnapshot({
           propertyId: prop.id,
           reservationId: id,
           stayDate: n.stayDate,
-          originalRateMinor: BigInt(n.rateMinor),
-          effectiveRateMinor: BigInt(n.rateMinor),
-          currencyCode: quote.currencyCode,
-          overrideReason: null,
-          overrideByUserId: null,
+          originalRateMinor: n.originalRateMinor,
+          effectiveRateMinor: n.effectiveRateMinor,
+          currencyCode: baseQuote.currencyCode,
+          overrideReason: override ? override.reason.trim() : null,
+          overrideByUserId: override ? ctx.user.id : null,
           snapshotVersion: 1,
           isCurrent: true,
+        });
+        if (override && n.originalRateMinor !== n.effectiveRateMinor) {
+          this.store.appendRateOverride({
+            propertyId: prop.id,
+            commitmentId: id,
+            stayDate: n.stayDate,
+            originalAmountMinor: n.originalRateMinor,
+            newAmountMinor: n.effectiveRateMinor,
+            currencyCode: baseQuote.currencyCode,
+            actorUserId: ctx.user.id,
+            reason: override.reason.trim(),
+          });
+        }
+      }
+
+      if (override) {
+        this.store.appendAuditEvent({
+          propertyId: prop.id,
+          actorUserId: ctx.user.id,
+          action: 'rate.overridden',
+          targetType: 'reservation',
+          targetId: id,
+          reason: override.reason.trim(),
+          outcome: 'success',
+          metadata: {
+            confirmationNumber,
+            source,
+            originalSubtotalMinor: baseQuote.subtotalMinor,
+            newSubtotalMinor: quotedSubtotalMinor.toString(),
+            nightlyOverrideMinor: override.nightlyRateMinor,
+          },
+          correlationId: ctx.correlationId,
         });
       }
 
@@ -498,8 +582,8 @@ export class ReservationService {
         eventType: source === 'walk_in' ? 'walk_in_created' : 'created',
         fromStatus: null,
         toStatus: 'confirmed',
-        reason: null,
-        metadata: { confirmationNumber, roomType: rt.code, totalMinor: quote.estimatedTotalMinor },
+        reason: override ? `Rate override: ${override.reason.trim()}` : null,
+        metadata: { confirmationNumber, roomType: rt.code, totalMinor: quotedTotalMinor.toString(), rateOverridden: Boolean(override) },
         actorUserId: ctx.user.id,
         correlationId: ctx.correlationId,
       });
