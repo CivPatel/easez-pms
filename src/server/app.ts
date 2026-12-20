@@ -513,11 +513,20 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
       // Reservations (FR-020 to FR-029)
       if (method === 'GET' && path === '/api/v1/reservations') {
         const ctx = requireAuth(req, correlationId);
-        const list = reservations.searchReservations(ctx, {
+        const dateFilter = url.searchParams.get('date');
+        let list = reservations.searchReservations(ctx, {
           ...(url.searchParams.get('q') ? { query: url.searchParams.get('q')! } : {}),
           ...(url.searchParams.get('status') ? { status: url.searchParams.get('status')! } : {}),
           ...(url.searchParams.get('checkIn') ? { checkInDate: url.searchParams.get('checkIn')! } : {}),
         });
+        if (dateFilter && /^\d{4}-\d{2}-\d{2}$/.test(dateFilter)) {
+          list = list.filter(
+            (r) =>
+              r.checkInDate === dateFilter ||
+              r.checkOutDate === dateFilter ||
+              (r.checkInDate <= dateFilter && dateFilter < r.checkOutDate),
+          );
+        }
         return sendJson(res, 200, { reservations: list }, correlationId);
       }
 
@@ -651,7 +660,8 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
       // Front Desk Operations (FR-030 to FR-038)
       if (method === 'GET' && path === '/api/v1/front-desk/queues') {
         const ctx = requireAuth(req, correlationId);
-        return sendJson(res, 200, frontDesk.getQueues(ctx), correlationId);
+        const dateParam = url.searchParams.get('date') ?? undefined;
+        return sendJson(res, 200, frontDesk.getQueues(ctx, dateParam), correlationId);
       }
 
       const fdAssignMatch = path.match(/^\/api\/v1\/front-desk\/reservations\/([^/]+)\/assign-room$/);
@@ -958,7 +968,9 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
       if (method === 'GET' && path === '/api/v1/home-snapshot') {
         const ctx = requireAuth(req, correlationId);
         const prop = ctx.activeProperty;
-        const bDate = prop.currentBusinessDate;
+        const requestedDate = url.searchParams.get('date');
+        const bDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : prop.currentBusinessDate;
+        const isToday = bDate === prop.currentBusinessDate;
         const rooms = Array.from(store.rooms.values()).filter((r) => r.propertyId === prop.id && r.isActive);
         const roomTypes = Array.from(store.roomTypes.values()).filter((rt) => rt.propertyId === prop.id && rt.isActive);
         const resList = Array.from(store.reservations.values()).filter((r) => r.propertyId === prop.id);
@@ -970,9 +982,11 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         const arrivalsTotal = resList.filter((r) => (r.status === 'confirmed' || r.status === 'checked_in') && r.checkInDate === bDate).length;
         const checkInsCompleted = resList.filter((r) => r.status === 'checked_in' && r.checkInDate === bDate).length;
         const checkInsRemaining = resList.filter((r) => r.status === 'confirmed' && r.checkInDate === bDate).length;
-        const stayovers = resList.filter((r) => r.status === 'checked_in' && r.checkInDate < bDate && r.checkOutDate > bDate).length;
-        const departuresTotal = resList.filter((r) => (r.status === 'checked_in' || r.status === 'checked_out') && r.checkOutDate === bDate).length;
-        const inHouse = resList.filter((r) => r.status === 'checked_in').length;
+        const stayovers = resList.filter((r) => (isToday ? r.status === 'checked_in' : (r.status === 'confirmed' || r.status === 'checked_in')) && r.checkInDate < bDate && r.checkOutDate > bDate).length;
+        const departuresTotal = resList.filter((r) => (isToday ? (r.status === 'checked_in' || r.status === 'checked_out') : (r.status === 'confirmed' || r.status === 'checked_in' || r.status === 'checked_out')) && r.checkOutDate === bDate).length;
+        const inHouse = isToday
+          ? resList.filter((r) => r.status === 'checked_in').length
+          : resList.filter((r) => (r.status === 'confirmed' || r.status === 'checked_in') && r.checkInDate <= bDate && bDate < r.checkOutDate).length;
         const outOfOrder = rooms.filter((r) => r.operationalStatus === 'out_of_order' || blockedRoomIds.has(r.id)).length;
         const vacantDirty = rooms.filter((r) => r.occupancyStatus === 'vacant' && r.operationalStatus === 'in_service' && r.cleanlinessStatus === 'dirty').length;
         const awaitingInspection = rooms.filter((r) => r.occupancyStatus === 'vacant' && r.operationalStatus === 'in_service' && r.cleanlinessStatus === 'clean').length;
@@ -1025,10 +1039,10 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
 
         const alerts: Array<{ severity: 'high' | 'warn' | 'info'; title: string; detail: string; tab: string }> = [];
         if (checkInsRemaining > 0) {
-          alerts.push({ severity: 'info', title: `${checkInsRemaining} arrival${checkInsRemaining > 1 ? 's' : ''} awaiting check-in`, detail: `Ready for front desk processing on ${bDate}.`, tab: 'frontdesk' });
+          alerts.push({ severity: 'info', title: `${checkInsRemaining} arrival${checkInsRemaining > 1 ? 's' : ''} awaiting check-in`, detail: `Ready for front desk processing on ${bDate}.`, tab: 'arrivals' });
         }
         if (openMaint.length > 0) {
-          alerts.push({ severity: 'high', title: `${openMaint.length} open maintenance issue${openMaint.length > 1 ? 's' : ''}`, detail: openMaint[0]!.title, tab: 'housekeeping' });
+          alerts.push({ severity: 'high', title: `${openMaint.length} open maintenance issue${openMaint.length > 1 ? 's' : ''}`, detail: openMaint[0]!.title, tab: 'maintenance' });
         }
         if (awaitingInspection > 0) {
           alerts.push({ severity: 'warn', title: `${awaitingInspection} room${awaitingInspection > 1 ? 's' : ''} awaiting inspection`, detail: 'Clean rooms require inspection before check-in.', tab: 'housekeeping' });

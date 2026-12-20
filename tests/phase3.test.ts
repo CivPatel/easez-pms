@@ -151,4 +151,26 @@ describe('UAT-04 — Front desk queues, check-in exceptions, transfer, extend, c
       'stay_reopened',
     ]);
   });
+
+  it('filters arrivals, in-house, and departures queues accurately for any selected date', () => {
+    const { frontDesk, deskCtx } = setup();
+
+    // Today (2026-12-20): Elena arrives; Marcus arrives on 22nd; Priya arrives on 24th
+    const today = frontDesk.getQueues(deskCtx, '2026-12-20');
+    assert.equal(today.isToday, true);
+    assert.equal(today.arrivals.length, 1);
+    assert.equal(today.arrivals[0]?.id, 'res-hv-1');
+
+    // Future date 2026-12-22: Marcus arrives; Elena is staying over (in-house preview)
+    const dec22 = frontDesk.getQueues(deskCtx, '2026-12-22');
+    assert.equal(dec22.isToday, false);
+    assert.equal(dec22.arrivals.length, 1);
+    assert.equal(dec22.arrivals[0]?.id, 'res-hv-2');
+    assert.equal(dec22.inHouse.some((r) => r.id === 'res-hv-1'), true);
+
+    // Future date 2026-12-23: Elena departs
+    const dec23 = frontDesk.getQueues(deskCtx, '2026-12-23');
+    assert.equal(dec23.departures.length, 1);
+    assert.equal(dec23.departures[0]?.id, 'res-hv-1');
+  });
 });

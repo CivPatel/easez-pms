@@ -117,22 +117,37 @@ export class FrontDeskService {
   // FR-030: Arrival, In-House, Departure & Exception Queues
   // ---------------------------------------------------------------------------
 
-  getQueues(ctx: AuthContext) {
+  getQueues(ctx: AuthContext, targetDate?: string) {
     assertPermission(ctx.membership, ctx.activeProperty.id, 'frontdesk.operate');
     const bizDate = ctx.activeProperty.currentBusinessDate;
+    const viewDate = targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate) ? targetDate : bizDate;
+    const isToday = viewDate === bizDate;
     const all = this.reservations.searchReservations(ctx);
 
-    const arrivals = all.filter((r) => r.status === 'confirmed' && r.checkInDate === bizDate);
-    const inHouse = all.filter((r) => r.status === 'checked_in');
-    const departures = all.filter((r) => r.status === 'checked_in' && r.checkOutDate <= bizDate);
+    const arrivals = all.filter((r) => r.status === 'confirmed' && r.checkInDate === viewDate);
+    const inHouse = isToday
+      ? all.filter((r) => r.status === 'checked_in')
+      : all.filter(
+          (r) =>
+            (r.status === 'confirmed' || r.status === 'checked_in') &&
+            r.checkInDate <= viewDate &&
+            viewDate < r.checkOutDate,
+        );
+    const departures = isToday
+      ? all.filter((r) => r.status === 'checked_in' && r.checkOutDate <= viewDate)
+      : all.filter(
+          (r) =>
+            (r.status === 'confirmed' || r.status === 'checked_in' || r.status === 'checked_out') &&
+            r.checkOutDate === viewDate,
+        );
     const exceptions = all.filter(
       (r) =>
-        (r.status === 'confirmed' && r.checkInDate < bizDate) || // overdue arrival
-        (r.status === 'checked_in' && r.checkOutDate < bizDate) || // overstay
-        (r.status === 'confirmed' && r.checkInDate === bizDate && !r.assignedRoomId), // unassigned arrival today
+        (r.status === 'confirmed' && r.checkInDate < viewDate) || // overdue arrival
+        (r.status === 'checked_in' && r.checkOutDate < viewDate) || // overstay
+        (r.status === 'confirmed' && r.checkInDate === viewDate && !r.assignedRoomId), // unassigned arrival
     );
 
-    return { businessDate: bizDate, arrivals, inHouse, departures, exceptions };
+    return { businessDate: bizDate, viewDate, isToday, arrivals, inHouse, departures, exceptions };
   }
 
   // ---------------------------------------------------------------------------

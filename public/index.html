@@ -498,7 +498,11 @@
           <span class="live-dot" id="live-dot" title="Live updates"></span>
           <select id="property-select" class="prop-select" aria-label="Switch property"></select>
           <span id="hdr-user" style="font-weight:600"></span>
-          <span id="hdr-bdate" style="color:#93c5fd;font-weight:600"></span>
+          <div style="display:flex;align-items:center;gap:6px;background:#1a2436;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:3px 6px">
+            <label for="hdr-view-date" style="font-size:11px;color:#93c5fd;font-weight:700">DATE</label>
+            <input id="hdr-view-date" type="date" aria-label="Select date to view across all pages" style="background:#0f1623;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:3px 6px;font-size:12px" />
+            <button type="button" id="hdr-today-btn" onclick="resetViewDateToToday()" style="background:#1565f5;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer">Today</button>
+          </div>
           <button type="button" class="icon-bell" onclick="navigate('home'); switchNewsTab('alerts')" aria-label="Alerts">
             <span id="bell-count" class="bell-badge">0</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -509,11 +513,14 @@
       <div class="topbar-row2">
         <nav class="nav-links" aria-label="Primary navigation">
           <button class="nav-btn active" data-nav="home" onclick="navigate('home')">Home</button>
-          <button class="nav-btn" data-nav="reservations" onclick="navigate('reservations')">Find</button>
+          <button class="nav-btn" data-nav="arrivals" onclick="navigate('arrivals')">Arrivals</button>
+          <button class="nav-btn" data-nav="inhouse" onclick="navigate('inhouse')">In-House</button>
+          <button class="nav-btn" data-nav="departures" onclick="navigate('departures')">Departures</button>
           <button class="nav-btn" data-nav="create-reservation" onclick="openBookingWizard('direct')">New Booking</button>
+          <button class="nav-btn" data-nav="reservations" onclick="navigate('reservations')">Find</button>
           <button class="nav-btn" data-nav="calendar" onclick="navigate('calendar')">Calendar</button>
-          <button class="nav-btn" data-nav="frontdesk" onclick="navigate('frontdesk')">Front Desk</button>
           <button class="nav-btn" data-nav="housekeeping" onclick="navigate('housekeeping')">Housekeeping</button>
+          <button class="nav-btn" data-nav="maintenance" onclick="navigate('maintenance')">Maintenance</button>
           <button class="nav-btn" data-nav="billing" onclick="navigate('billing')">Folios</button>
           <button class="nav-btn" data-nav="nightaudit" onclick="navigate('nightaudit')">Night Audit</button>
           <button class="nav-btn" data-nav="reports" onclick="navigate('reports')">Reports</button>
@@ -529,6 +536,10 @@
     <div class="substrip">
       <div id="substrip-prop">Active property</div>
       <div class="powered">Powered by <strong>EASEZ TECH™</strong></div>
+    </div>
+    <div id="view-date-banner" class="hidden" style="background:#fff6e3;border-bottom:1px solid #fde68a;color:#9a5200;padding:8px 24px;display:flex;align-items:center;justify-content:space-between;font-size:13px">
+      <span id="view-date-banner-text"></span>
+      <button type="button" class="btn secondary" style="padding:4px 10px;font-size:12px" onclick="resetViewDateToToday()">Back to Today</button>
     </div>
 
     <main class="page-shell">
@@ -555,17 +566,17 @@
             <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg></div>
             <div><div class="sc-title">Walk-In</div><div class="sc-sub">Same-day arrival</div></div>
           </button>
-          <button class="sc-card primary" onclick="navigate('frontdesk')">
+          <button class="sc-card primary" onclick="navigate('arrivals')">
             <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div>
-            <div><div class="sc-title">View Arrivals</div><div class="sc-sub">Today's check-ins</div></div>
+            <div><div class="sc-title">View Arrivals</div><div class="sc-sub">Only arriving guests</div></div>
           </button>
-          <button class="sc-card" onclick="navigate('frontdesk')">
+          <button class="sc-card" onclick="navigate('departures')">
             <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></div>
-            <div><div class="sc-title">View Departures</div><div class="sc-sub">Check-outs due</div></div>
+            <div><div class="sc-title">View Departures</div><div class="sc-sub">Only departing guests</div></div>
           </button>
-          <button class="sc-card" onclick="navigate('frontdesk')">
+          <button class="sc-card" onclick="navigate('inhouse')">
             <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></div>
-            <div><div class="sc-title">In-House List</div><div class="sc-sub">Active stays</div></div>
+            <div><div class="sc-title">In-House List</div><div class="sc-sub">Only in-house stays</div></div>
           </button>
         </div>
 
@@ -625,11 +636,11 @@
             </div>
 
             <div class="kpi-grid-dark">
-              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num blue" id="st-arr-total">0</div><div class="lbl">Total arrivals today</div></div>
-              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num" id="st-dep-total">0</div><div class="lbl">Total departures today</div></div>
+              <div class="dk-kpi" onclick="navigate('arrivals')"><div class="num blue" id="st-arr-total">0</div><div class="lbl">Total arrivals</div></div>
+              <div class="dk-kpi" onclick="navigate('departures')"><div class="num" id="st-dep-total">0</div><div class="lbl">Total departures</div></div>
               <div class="dk-kpi" onclick="navigate('calendar')"><div class="num teal" id="st-avail">0</div><div class="lbl">Total rooms available</div></div>
-              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num" id="st-ci-done">0</div><div class="lbl">Check-ins completed</div></div>
-              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num amber" id="st-ci-rem">0</div><div class="lbl">Check-ins remaining</div></div>
+              <div class="dk-kpi" onclick="navigate('inhouse')"><div class="num" id="st-ci-done">0</div><div class="lbl">Check-ins completed</div></div>
+              <div class="dk-kpi" onclick="navigate('arrivals')"><div class="num amber" id="st-ci-rem">0</div><div class="lbl">Check-ins remaining</div></div>
               <div class="dk-kpi" onclick="navigate('housekeeping')"><div class="num amber" id="st-dirty">0</div><div class="lbl">Vacant / dirty rooms</div></div>
             </div>
 
@@ -808,7 +819,7 @@
               <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px">
                 <a id="wiz-done-print" class="btn-link" target="_blank" href="#">Print Confirmation</a>
                 <button type="button" class="btn secondary" onclick="openBookingWizard('direct')">Book Another</button>
-                <button type="button" class="btn secondary" onclick="navigate('frontdesk')">Go to Front Desk</button>
+                <button type="button" class="btn secondary" onclick="navigate('arrivals')">Go to Arrivals</button>
                 <button type="button" class="btn secondary" onclick="navigate('home')">Back to Home</button>
               </div>
             </div>
@@ -822,30 +833,56 @@
         </div>
       </section>
 
-      <!-- ================= DEDICATED INNER PAGES ================= -->
-      <section id="page-frontdesk" class="hidden">
+      <!-- ================= DEDICATED SINGLE-PURPOSE INNER PAGES ================= -->
+      <section id="page-arrivals" class="hidden">
         <div class="page-header">
-          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Front Desk Operations</h1></div>
-          <button type="button" class="btn secondary" onclick="loadFrontDesk()">Refresh Queues</button>
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="arr-title">Arrivals</h1></div>
+          <button type="button" class="btn secondary" onclick="loadArrivals()">Refresh</button>
         </div>
-        <div class="card">
-          <div id="fd-summary" class="grid" style="margin-bottom:16px"></div>
-          <h3>Expected Arrivals</h3><div id="fd-arrivals" class="table-wrap" style="margin-bottom:16px"></div>
-          <h3>In-House Guests</h3><div id="fd-inhouse" class="table-wrap" style="margin-bottom:16px"></div>
-          <h3>Expected Departures &amp; Exceptions</h3><div id="fd-departures" class="table-wrap"></div>
+        <div class="card"><div id="fd-arrivals" class="table-wrap"></div></div>
+      </section>
+
+      <section id="page-inhouse" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="inh-title">In-House Guests</h1></div>
+          <button type="button" class="btn secondary" onclick="loadInHouse()">Refresh</button>
         </div>
+        <div class="card"><div id="fd-inhouse" class="table-wrap"></div></div>
+      </section>
+
+      <section id="page-departures" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="dep-title">Departures</h1></div>
+          <button type="button" class="btn secondary" onclick="loadDepartures()">Refresh</button>
+        </div>
+        <div class="card"><div id="fd-departures" class="table-wrap"></div></div>
+      </section>
+
+      <section id="page-exceptions" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="exc-title">Exceptions</h1></div>
+          <button type="button" class="btn secondary" onclick="loadExceptions()">Refresh</button>
+        </div>
+        <div class="card"><div id="fd-exceptions" class="table-wrap"></div></div>
       </section>
 
       <section id="page-housekeeping" class="hidden">
         <div class="page-header">
-          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Housekeeping &amp; Maintenance</h1></div>
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="hk-title">Housekeeping Tasks</h1></div>
           <span id="sse-badge" class="pill warn">Live updates: connecting</span>
         </div>
         <div class="card">
           <div id="hk-summary" class="grid" style="margin-bottom:16px"></div>
-          <h3>Cleaning Tasks</h3><div id="hk-tasks" class="table-wrap" style="margin-bottom:16px"></div>
-          <h3>Maintenance Issues &amp; Out-of-Order</h3><div id="hk-maint" class="table-wrap"></div>
+          <div id="hk-tasks" class="table-wrap"></div>
         </div>
+      </section>
+
+      <section id="page-maintenance" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Maintenance &amp; Out-of-Order</h1></div>
+          <button type="button" class="btn secondary" onclick="loadMaintenance()">Refresh</button>
+        </div>
+        <div class="card"><div id="hk-maint" class="table-wrap"></div></div>
       </section>
 
       <section id="page-billing" class="hidden">
@@ -911,6 +948,7 @@
           <form id="res-search-form" class="row" style="margin-bottom:14px">
             <div class="field" style="min-width:260px"><label for="res-q">Search guest, conf #, room</label><input id="res-q" placeholder="HA-2026-1001 or Rostova" /></div>
             <div class="field"><label for="res-status">Status</label><select id="res-status"><option value="">All</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="checked_out">Checked out</option><option value="cancelled">Cancelled</option><option value="no_show">No-show</option></select></div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding-bottom:9px;cursor:pointer"><input id="res-all-dates" type="checkbox" onchange="loadReservations()" /> All dates</label>
             <button type="submit" class="btn secondary">Search</button>
           </form>
           <div id="res-table" class="table-wrap"></div>
@@ -982,7 +1020,7 @@
   </div>
 
   <script>
-    const state = { session: null, currentPage: 'home' };
+    const state = { session: null, currentPage: 'home', viewDate: null };
     const wiz = {
       step: 1,
       checkIn: '2026-12-20',
@@ -1035,20 +1073,50 @@
       ['alerts', 'security', 'feed'].forEach((k) => document.getElementById(`news-${k}`).classList.toggle('hidden', k !== which));
     }
 
+    function activeViewDate() {
+      return state.viewDate || state.session?.activeProperty?.currentBusinessDate || '2026-12-20';
+    }
+
+    function updateViewDateBanner() {
+      const s = state.session;
+      const banner = document.getElementById('view-date-banner');
+      if (!s) return banner.classList.add('hidden');
+      const vd = activeViewDate();
+      const today = s.activeProperty.currentBusinessDate;
+      const input = document.getElementById('hdr-view-date');
+      if (input && input.value !== vd) input.value = vd;
+      if (vd !== today) {
+        banner.classList.remove('hidden');
+        document.getElementById('view-date-banner-text').innerHTML =
+          `Viewing <strong>${vd}</strong> (Today's business date is <strong>${today}</strong>). All lists below reflect ${vd}.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function resetViewDateToToday() {
+      if (!state.session) return;
+      state.viewDate = state.session.activeProperty.currentBusinessDate;
+      updateViewDateBanner();
+      navigate(state.currentPage);
+    }
+
     function renderHeader() {
       const s = state.session;
       document.getElementById('view-login').classList.toggle('hidden', Boolean(s));
       document.getElementById('view-app').classList.toggle('hidden', !s);
       if (!s) return;
+      if (!state.viewDate) state.viewDate = s.activeProperty.currentBusinessDate;
       document.getElementById('hdr-user').textContent = s.user.fullName;
-      document.getElementById('hdr-bdate').textContent = s.activeProperty.currentBusinessDate;
+      document.getElementById('hdr-view-date').value = state.viewDate;
       document.getElementById('substrip-prop').innerHTML =
-        `${s.activeProperty.name} · ${s.activeProperty.timezone} · ${s.activeProperty.currencyCode} · Role: <strong style="color:#1565f5">${s.role}</strong>`;
+        `${s.activeProperty.name} · ${s.activeProperty.timezone} · ${s.activeProperty.currencyCode} · Today: <strong>${s.activeProperty.currentBusinessDate}</strong> · Role: <strong style="color:#1565f5">${s.role}</strong>`;
       document.getElementById('sec-mfa-status').innerHTML = s.user.mfaEnabled
         ? '<span class="pill ok">MFA Enabled on your account</span>'
         : '<span class="pill warn">MFA Recommended for staff accounts</span>';
       const sel = document.getElementById('property-select');
       sel.innerHTML = s.availableProperties.map((p) => `<option value="${p.id}" ${p.id === s.activeProperty.id ? 'selected' : ''}>${p.name}</option>`).join('');
+      updateViewDateBanner();
     }
 
     async function navigate(page) {
@@ -1060,8 +1128,12 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
       try {
         if (page === 'home') await loadHome();
-        if (page === 'frontdesk') await loadFrontDesk();
+        if (page === 'arrivals') await loadArrivals();
+        if (page === 'inhouse') await loadInHouse();
+        if (page === 'departures') await loadDepartures();
+        if (page === 'exceptions') await loadExceptions();
         if (page === 'housekeeping') await loadHousekeeping();
+        if (page === 'maintenance') await loadMaintenance();
         if (page === 'billing') await loadBillingTab();
         if (page === 'nightaudit') await loadNightAudit();
         if (page === 'reports') await loadReports();
@@ -1397,9 +1469,11 @@
 
     /* ---------------- HOME SNAPSHOT ---------------- */
     async function loadHome() {
-      const snap = await api('/api/v1/home-snapshot');
+      const vd = activeViewDate();
+      const snap = await api(`/api/v1/home-snapshot?date=${encodeURIComponent(vd)}`);
       const k = snap.kpis;
-      document.getElementById('home-eyebrow').textContent = `BUSINESS DATE ${snap.property.businessDate}`;
+      const isToday = vd === state.session.activeProperty.currentBusinessDate;
+      document.getElementById('home-eyebrow').textContent = isToday ? `TODAY · BUSINESS DATE ${vd}` : `VIEWING DATE ${vd} (NOT TODAY)`;
       document.getElementById('home-greeting').textContent = greetingForNow(state.session.user.fullName);
       document.getElementById('home-subtitle').textContent = `${snap.property.name} · ${k.inHouse} of ${k.totalRooms} rooms occupied`;
       document.getElementById('home-occ-ring').style.setProperty('--pct', String(k.occupancyPercent));
@@ -1416,11 +1490,11 @@
       document.getElementById('rt-sub-meta').textContent = `${k.totalAvailable} of ${k.totalRooms} available · live rates for ${snap.property.businessDate}`;
 
       const segDefs = [
-        { label: 'Check-ins due', count: k.checkInsRemaining, color: '#2563eb', cls: 's-ci', page: 'frontdesk' },
-        { label: 'Stayovers', count: k.stayovers, color: '#64748b', cls: 's-stay', page: 'frontdesk' },
+        { label: 'Check-ins due', count: k.checkInsRemaining, color: '#2563eb', cls: 's-ci', page: 'arrivals' },
+        { label: 'Stayovers', count: k.stayovers, color: '#64748b', cls: 's-stay', page: 'inhouse' },
         { label: 'Vacant ready', count: k.vacantReady, color: '#10b981', cls: 's-vac', page: 'rooms' },
         { label: 'Dirty / clean', count: k.vacantDirty + k.awaitingInspection, color: '#d97706', cls: 's-dirty', page: 'housekeeping' },
-        { label: 'Out of order', count: k.outOfOrder, color: '#e11d48', cls: 's-ooo', page: 'housekeeping' },
+        { label: 'Out of order', count: k.outOfOrder, color: '#e11d48', cls: 's-ooo', page: 'maintenance' },
       ];
       document.getElementById('house-bar').innerHTML = segDefs.filter((s) => s.count > 0)
         .map((s) => `<div class="seg ${s.cls}" style="flex-grow:${s.count}" title="${s.label}: ${s.count}" onclick="navigate('${s.page}')">${s.count}</div>`).join('');
@@ -1470,6 +1544,7 @@
         sseSource.addEventListener(evt, () => {
           if (state.currentPage === 'home') loadHome();
           if (state.currentPage === 'housekeeping') loadHousekeeping();
+          if (state.currentPage === 'maintenance') loadMaintenance();
           if (state.currentPage === 'rooms') loadRooms();
         });
       });
@@ -1479,37 +1554,71 @@
       };
     }
 
-    /* ---------------- INNER PAGES ---------------- */
-    async function loadFrontDesk() {
-      const q = await api('/api/v1/front-desk/queues');
-      document.getElementById('fd-summary').innerHTML = `
-        <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:16px">${q.businessDate}</div></div>
-        <div class="kpi"><div class="label">Arrivals</div><div class="value">${q.arrivals.length}</div></div>
-        <div class="kpi"><div class="label">In-House</div><div class="value">${q.inHouse.length}</div></div>
-        <div class="kpi"><div class="label">Departures</div><div class="value">${q.departures.length}</div></div>
-        <div class="kpi"><div class="label">Exceptions</div><div class="value">${q.exceptions.length}</div></div>
-      `;
-      const row = (r, act) => `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td><td>${r.checkInDate} → ${r.checkOutDate} (${diffNights(r.checkInDate, r.checkOutDate)}n)</td><td><span class="pill ${r.status === 'checked_in' ? 'ok' : 'warn'}">${r.status}</span></td><td>${act}</td></tr>`;
-      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.arrivals.map((r) => row(r, `<button type="button" class="btn" style="font-size:12px;padding:5px 10px" onclick="fdCheckIn('${r.id}')">Check In</button>`)).join('')}</tbody></table>` : '<p class="muted">No arrivals remaining.</p>';
-      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.inHouse.map((r) => row(r, `<button type="button" class="btn secondary" style="font-size:12px;padding:5px 9px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" class="btn" style="font-size:12px;padding:5px 9px" onclick="fdCheckOut('${r.id}')">Check Out</button>`)).join('')}</tbody></table>` : '<p class="muted">No in-house guests.</p>';
-      document.getElementById('fd-departures').innerHTML = (q.departures.length || q.exceptions.length) ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Note</th></tr></thead><tbody>${[...q.departures, ...q.exceptions].map((r) => row(r, r.status === 'checked_in' ? 'Departure due' : 'Needs attention')).join('')}</tbody></table>` : '<p class="muted">No departures or exceptions right now.</p>';
+    /* ---------------- SINGLE-PURPOSE INNER PAGES (1 info per page) ---------------- */
+    function queueRowHtml(r, actionHtml) {
+      return `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td><td>${r.checkInDate} → ${r.checkOutDate} (${diffNights(r.checkInDate, r.checkOutDate)}n)</td><td><span class="pill ${r.status === 'checked_in' ? 'ok' : r.status === 'confirmed' ? 'warn' : 'err'}">${r.status}</span></td><td>${actionHtml}</td></tr>`;
     }
-    async function fdCheckIn(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-in`, { method: 'POST', body: JSON.stringify({ depositSatisfied: true }) }); flash('Guest checked in.'); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
-    async function fdCheckOut(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-out`, { method: 'POST', body: JSON.stringify({ balanceSettled: true }) }); flash('Checked out; turnover task queued.'); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
-    async function fdExtend(id, curOut) { const nextOut = prompt('New check-out date (YYYY-MM-DD):', curOut); if (!nextOut || nextOut === curOut) return; try { const r = await api(`/api/v1/front-desk/reservations/${id}/stay-dates`, { method: 'POST', body: JSON.stringify({ newCheckOutDate: nextOut }) }); flash(`Updated stay (delta: ${fmtMoney(r.priceDeltaMinor, state.session.activeProperty.currencyCode)}).`); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
+
+    async function loadArrivals() {
+      const vd = activeViewDate();
+      const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
+      document.getElementById('arr-title').textContent = `Arrivals — ${vd} (${q.arrivals.length})`;
+      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.arrivals.map((r) => queueRowHtml(r, q.isToday ? `<button type="button" class="btn" style="font-size:12px;padding:5px 10px" onclick="fdCheckIn('${r.id}')">Check In</button>` : `<span class="muted">Future/Past view</span>`)).join('')}</tbody></table>`
+        : `<p class="muted">No arrivals scheduled for ${vd}.</p>`;
+    }
+
+    async function loadInHouse() {
+      const vd = activeViewDate();
+      const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
+      document.getElementById('inh-title').textContent = `In-House Guests — ${vd} (${q.inHouse.length})`;
+      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.inHouse.map((r) => queueRowHtml(r, r.status === 'checked_in' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:5px 9px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" class="btn" style="font-size:12px;padding:5px 9px" onclick="fdCheckOut('${r.id}')">Check Out</button>` : `<span class="muted">Confirmed stay</span>`)).join('')}</tbody></table>`
+        : `<p class="muted">No in-house guests for ${vd}.</p>`;
+    }
+
+    async function loadDepartures() {
+      const vd = activeViewDate();
+      const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
+      document.getElementById('dep-title').textContent = `Departures — ${vd} (${q.departures.length})`;
+      document.getElementById('fd-departures').innerHTML = q.departures.length
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.departures.map((r) => queueRowHtml(r, r.status === 'checked_in' ? `<button type="button" class="btn" style="font-size:12px;padding:5px 10px" onclick="fdCheckOut('${r.id}')">Check Out</button>` : `<span class="muted">${r.status}</span>`)).join('')}</tbody></table>`
+        : `<p class="muted">No departures scheduled for ${vd}.</p>`;
+    }
+
+    async function loadExceptions() {
+      const vd = activeViewDate();
+      const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
+      document.getElementById('exc-title').textContent = `Exceptions — ${vd} (${q.exceptions.length})`;
+      document.getElementById('fd-exceptions').innerHTML = q.exceptions.length
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Issue</th></tr></thead><tbody>${q.exceptions.map((r) => queueRowHtml(r, r.status === 'confirmed' && !r.assignedRoomId ? 'Unassigned room' : 'Overdue / needs attention')).join('')}</tbody></table>`
+        : `<p class="muted">No exceptions for ${vd}.</p>`;
+    }
+
+    async function fdCheckIn(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-in`, { method: 'POST', body: JSON.stringify({ depositSatisfied: true }) }); flash('Guest checked in.'); await navigate(state.currentPage); } catch (e) { flash(e.message, 'err'); } }
+    async function fdCheckOut(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-out`, { method: 'POST', body: JSON.stringify({ balanceSettled: true }) }); flash('Checked out; turnover task queued.'); await navigate(state.currentPage); } catch (e) { flash(e.message, 'err'); } }
+    async function fdExtend(id, curOut) { const nextOut = prompt('New check-out date (YYYY-MM-DD):', curOut); if (!nextOut || nextOut === curOut) return; try { const r = await api(`/api/v1/front-desk/reservations/${id}/stay-dates`, { method: 'POST', body: JSON.stringify({ newCheckOutDate: nextOut }) }); flash(`Updated stay (delta: ${fmtMoney(r.priceDeltaMinor, state.session.activeProperty.currencyCode)}).`); await navigate(state.currentPage); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadHousekeeping() {
-      const [summary, { tasks }, { issues }] = await Promise.all([
-        api('/api/v1/housekeeping/summary'), api('/api/v1/housekeeping/tasks'), api('/api/v1/maintenance/issues'),
+      const vd = activeViewDate();
+      document.getElementById('hk-title').textContent = `Housekeeping Tasks — ${vd}`;
+      const [summary, { tasks }] = await Promise.all([
+        api('/api/v1/housekeeping/summary'),
+        api(`/api/v1/housekeeping/tasks?dueDate=${encodeURIComponent(vd)}`),
       ]);
-      document.getElementById('hk-summary').innerHTML = `<div class="kpi"><div class="label">Ready</div><div class="value">${summary.rooms.ready}</div></div><div class="kpi"><div class="label">Dirty</div><div class="value">${summary.rooms.dirty}</div></div><div class="kpi"><div class="label">Cleaning</div><div class="value">${summary.rooms.cleaningInProgress}</div></div><div class="kpi"><div class="label">Awaiting Insp.</div><div class="value">${summary.rooms.clean}</div></div><div class="kpi"><div class="label">Out of Order</div><div class="value">${summary.rooms.outOfOrder}</div></div><div class="kpi"><div class="label">Open Tasks</div><div class="value">${summary.tasks.outstanding}</div></div>`;
+      document.getElementById('hk-summary').innerHTML = `<div class="kpi"><div class="label">Ready</div><div class="value">${summary.rooms.ready}</div></div><div class="kpi"><div class="label">Dirty</div><div class="value">${summary.rooms.dirty}</div></div><div class="kpi"><div class="label">Cleaning</div><div class="value">${summary.rooms.cleaningInProgress}</div></div><div class="kpi"><div class="label">Awaiting Insp.</div><div class="value">${summary.rooms.clean}</div></div><div class="kpi"><div class="label">Out of Order</div><div class="value">${summary.rooms.outOfOrder}</div></div><div class="kpi"><div class="label">Open Tasks</div><div class="value">${tasks.filter((t) => t.status !== 'completed').length}</div></div>`;
       const canAdm = ['owner_admin', 'manager'].includes(state.session.role);
-      document.getElementById('hk-tasks').innerHTML = tasks.length ? `<table><thead><tr><th>Room</th><th>Type</th><th>Priority</th><th>Status</th><th>Cleanliness</th><th>Assignee</th><th>Actions</th></tr></thead><tbody>${tasks.map((t) => `<tr><td><strong>#${t.roomNumber}</strong></td><td>${t.taskType}</td><td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'err' : 'warn'}">${t.priority}</span></td><td>${t.status}</td><td><span class="pill ${t.roomCleanlinessStatus === 'inspected' ? 'ok' : t.roomCleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${t.roomCleanlinessStatus}</span></td><td>${t.assigneeName ?? 'Unassigned'}</td><td>${t.status === 'assigned' || t.status === 'unassigned' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkProgress('${t.id}','start',${t.version})">Start</button>` : ''}${t.status !== 'completed' ? `<button type="button" class="btn" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkProgress('${t.id}','complete',${t.version})">Mark Clean</button>` : ''}${canAdm && t.roomCleanlinessStatus === 'clean' ? `<button type="button" class="btn" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkInspect('${t.roomId}','${t.id}',true)">Pass</button><button type="button" class="btn danger" style="font-size:12px;padding:4px 8px" onclick="hkInspect('${t.roomId}','${t.id}',false)">Fail</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No tasks found.</p>';
-      document.getElementById('hk-maint').innerHTML = issues.length ? `<table><thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>State</th><th>Action</th></tr></thead><tbody>${issues.map((m) => `<tr><td><strong>#${m.roomNumber}</strong></td><td><strong>${m.title}</strong><br><span class="muted">${m.description}</span></td><td><span class="pill ${m.priority === 'high' || m.priority === 'urgent' ? 'err' : 'warn'}">${m.priority}</span></td><td>${m.status}</td><td>${m.roomOperationalStatus} / ${m.roomCleanlinessStatus}</td><td>${canAdm && m.status !== 'resolved' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px" onclick="resolveMaint('${m.id}')">Return to Service</button>` : (m.resolutionNotes ?? '-')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No maintenance issues.</p>';
+      document.getElementById('hk-tasks').innerHTML = tasks.length ? `<table><thead><tr><th>Room</th><th>Type</th><th>Priority</th><th>Status</th><th>Cleanliness</th><th>Assignee</th><th>Actions</th></tr></thead><tbody>${tasks.map((t) => `<tr><td><strong>#${t.roomNumber}</strong></td><td>${t.taskType}</td><td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'err' : 'warn'}">${t.priority}</span></td><td>${t.status}</td><td><span class="pill ${t.roomCleanlinessStatus === 'inspected' ? 'ok' : t.roomCleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${t.roomCleanlinessStatus}</span></td><td>${t.assigneeName ?? 'Unassigned'}</td><td>${t.status === 'assigned' || t.status === 'unassigned' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkProgress('${t.id}','start',${t.version})">Start</button>` : ''}${t.status !== 'completed' ? `<button type="button" class="btn" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkProgress('${t.id}','complete',${t.version})">Mark Clean</button>` : ''}${canAdm && t.roomCleanlinessStatus === 'clean' ? `<button type="button" class="btn" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkInspect('${t.roomId}','${t.id}',true)">Pass</button><button type="button" class="btn danger" style="font-size:12px;padding:4px 8px" onclick="hkInspect('${t.roomId}','${t.id}',false)">Fail</button>` : ''}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">No housekeeping tasks due on ${vd}.</p>`;
+    }
+
+    async function loadMaintenance() {
+      const { issues } = await api('/api/v1/maintenance/issues');
+      const canAdm = ['owner_admin', 'manager'].includes(state.session.role);
+      document.getElementById('hk-maint').innerHTML = issues.length ? `<table><thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>State</th><th>Action</th></tr></thead><tbody>${issues.map((m) => `<tr><td><strong>#${m.roomNumber}</strong></td><td><strong>${m.title}</strong><br><span class="muted">${m.description}</span></td><td><span class="pill ${m.priority === 'high' || m.priority === 'urgent' ? 'err' : 'warn'}">${m.priority}</span></td><td>${m.status}</td><td>${m.roomOperationalStatus} / ${m.roomCleanlinessStatus}</td><td>${canAdm && m.status !== 'resolved' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px" onclick="resolveMaint('${m.id}')">Return to Service</button>` : (m.resolutionNotes ?? '-')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No maintenance issues logged.</p>';
     }
     async function hkProgress(id, action, expectedVersion) { try { await api(`/api/v1/housekeeping/tasks/${id}/progress`, { method: 'POST', body: JSON.stringify({ action, expectedVersion }) }); flash(action === 'start' ? 'Cleaning started.' : 'Marked clean.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
     async function hkInspect(roomId, taskId, passed) { const notes = passed ? 'Passed' : prompt('Reason for failing inspection?'); if (!passed && !notes) return; try { await api(`/api/v1/housekeeping/rooms/${roomId}/inspect`, { method: 'POST', body: JSON.stringify({ passed, notes, taskId }) }); flash(passed ? 'Inspected & ready.' : 'Returned to dirty.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
-    async function resolveMaint(id) { const notes = prompt('Resolution notes:'); if (!notes) return; try { await api(`/api/v1/maintenance/issues/${id}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes: notes }) }); flash('Returned to service (cleaning still required).'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
+    async function resolveMaint(id) { const notes = prompt('Resolution notes:'); if (!notes) return; try { await api(`/api/v1/maintenance/issues/${id}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes: notes }) }); flash('Returned to service (cleaning still required).'); await loadMaintenance(); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadBillingTab() {
       const { reservations } = await api('/api/v1/reservations');
@@ -1558,7 +1667,8 @@
     }
 
     async function loadCalendar() {
-      const startDate = document.getElementById('cal-start').value;
+      const startDate = activeViewDate();
+      document.getElementById('cal-start').value = startDate;
       const roomTypeId = document.getElementById('cal-type-filter').value;
       try {
         const { roomTypes } = await api('/api/v1/room-types');
@@ -1576,7 +1686,9 @@
     async function loadReservations() {
       const q = document.getElementById('res-q').value.trim();
       const status = document.getElementById('res-status').value;
-      const { reservations } = await api(`/api/v1/reservations?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`);
+      const allDates = document.getElementById('res-all-dates').checked;
+      const vd = activeViewDate();
+      const { reservations } = await api(`/api/v1/reservations?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(!allDates && !q ? { date: vd } : {}) })}`);
       const cur = state.session.activeProperty.currencyCode;
       document.getElementById('res-table').innerHTML = reservations.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Dates</th><th>Nights</th><th>Room</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>${reservations.map((r) => { const n = diffNights(r.checkInDate, r.checkOutDate); return `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}<br><span class="muted">${r.guestEmail ?? ''}</span></td><td>${r.checkInDate} → ${r.checkOutDate}</td><td><span class="pill ok">${n}n</span></td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ''}</td><td>${fmtMoney(r.quotedTotalMinor, cur)}</td><td><span class="pill ${r.status === 'confirmed' ? 'ok' : r.status === 'cancelled' || r.status === 'no_show' ? 'err' : 'warn'}">${r.status}</span></td><td><a href="/reservations/${r.id}/confirmation" target="_blank" style="font-size:12px;margin-right:8px">Print</a>${r.status === 'confirmed' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:3px 7px" onclick="cancelRes('${r.id}')">Cancel</button>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">No matching reservations.</p>';
     }
@@ -1677,6 +1789,7 @@
         const mfaCode = document.getElementById('login-mfa').value.trim();
         const { session } = await api('/api/v1/auth/sign-in', { method: 'POST', body: JSON.stringify({ email, password, ...(mfaCode ? { mfaCode } : {}) }) });
         state.session = session;
+        state.viewDate = session.activeProperty.currentBusinessDate;
         renderHeader();
         connectLiveEvents();
         flash(`Welcome to ${session.activeProperty.name}!`);
@@ -1693,6 +1806,7 @@
       try {
         const { session } = await api('/api/v1/auth/active-property', { method: 'POST', body: JSON.stringify({ propertyId: ev.target.value }) });
         state.session = session;
+        state.viewDate = session.activeProperty.currentBusinessDate;
         renderHeader();
         connectLiveEvents();
         navigate('home');
@@ -1716,9 +1830,16 @@
     });
     document.getElementById('res-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); loadReservations(); });
     document.getElementById('guest-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); loadGuests(); });
+    document.getElementById('hdr-view-date').addEventListener('change', (ev) => {
+      const next = ev.target.value;
+      if (!next) return;
+      state.viewDate = next;
+      updateViewDateBanner();
+      navigate(state.currentPage);
+    });
     document.getElementById('cal-type-filter').addEventListener('change', () => loadCalendar());
 
-    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); connectLiveEvents(); navigate('home'); }).catch(() => renderHeader());
+    api('/api/v1/auth/me').then(({ session }) => { state.session = session; state.viewDate = session.activeProperty.currentBusinessDate; renderHeader(); connectLiveEvents(); navigate('home'); }).catch(() => renderHeader());
   </script>
 </body>
 </html>
