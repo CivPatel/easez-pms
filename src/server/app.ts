@@ -1,0 +1,453 @@
+/**
+ * Versioned /api/v1 HTTP server for EasezPMS Phase 1 (IF-002, NFR-013, NFR-018).
+ * Built on native node:http — zero external dependencies.
+ */
+
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import { resolve } from 'node:path';
+import { PmsError, toSafeErrorBody, validationError } from '../core/errors.ts';
+import { assertPermission, type PermissionKey, type StaffRole } from '../core/rbac.ts';
+import { IdentityService, type AuthContext } from '../modules/identity/service.ts';
+import { InventoryService } from '../modules/inventory/service.ts';
+import type { MemoryStore } from '../store/memory-store.ts';
+
+const SESSION_COOKIE = 'easez_session';
+const MAX_BODY_BYTES = 1_048_576; // 1 MB safety limit
+
+export interface AppInstance {
+  readonly server: http.Server;
+  readonly store: MemoryStore;
+  readonly identity: IdentityService;
+  readonly inventory: InventoryService;
+}
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) out[key] = decodeURIComponent(val);
+  }
+  return out;
+}
+
+function extractToken(req: IncomingMessage): string | null {
+  const auth = req.headers.authorization;
+  if (auth && auth.startsWith('Bearer ')) {
+    return auth.slice(7).trim() || null;
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  return cookies[SESSION_COOKIE] ?? null;
+}
+
+async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > MAX_BODY_BYTES) {
+      throw new PmsError({
+        code: 'PAYLOAD_TOO_LARGE',
+        category: 'validation',
+        httpStatus: 413,
+        message: 'Request body exceeds maximum allowed size.',
+      });
+    }
+    chunks.push(buf);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      throw validationError('INVALID_JSON', 'Request body must be a JSON object.');
+    }
+    return parsed as Record<string, unknown>;
+  } catch (e) {
+    if (e instanceof PmsError) throw e;
+    throw validationError('INVALID_JSON', 'Malformed JSON request body.');
+  }
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown, correlationId: string, extraHeaders?: Record<string, string>) {
+  const payload = JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Correlation-Id': correlationId,
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+    ...extraHeaders,
+  });
+  res.end(payload);
+}
+
+function requireString(obj: Record<string, unknown>, key: string): string {
+  const v = obj[key];
+  if (typeof v !== 'string' || !v.trim()) {
+    throw validationError('FIELD_REQUIRED', `Field "${key}" is required.`, key);
+  }
+  return v.trim();
+}
+
+export function createApp(store: MemoryStore, options?: { publicDir?: string }): AppInstance {
+  const identity = new IdentityService(store);
+  const inventory = new InventoryService(store);
+  const publicDir = options?.publicDir ?? resolve(process.cwd(), 'public');
+
+  let cachedIndexHtml: string | null = null;
+  const loadIndexHtml = () => {
+    if (cachedIndexHtml === null) {
+      cachedIndexHtml = readFileSync(resolve(publicDir, 'index.html'), 'utf8');
+    }
+    return cachedIndexHtml;
+  };
+
+  const requireAuth = (req: IncomingMessage, correlationId: string): AuthContext => {
+    const token = extractToken(req);
+    if (!token) {
+      throw new PmsError({
+        code: 'UNAUTHENTICATED',
+        category: 'authentication',
+        httpStatus: 401,
+        message: 'Authentication required.',
+      });
+    }
+    return identity.authenticateSession(token, correlationId);
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const correlationId = (typeof req.headers['x-correlation-id'] === 'string' && req.headers['x-correlation-id'].trim()) || randomUUID();
+    const method = req.method ?? 'GET';
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    const path = url.pathname;
+
+    try {
+      // Health checks (NFR-018)
+      if (method === 'GET' && path === '/api/health/live') {
+        return sendJson(res, 200, { status: 'ok', service: 'easez-pms', version: '0.1.0' }, correlationId);
+      }
+      if (method === 'GET' && path === '/api/health/ready') {
+        return sendJson(res, 200, { status: 'ready', properties: store.properties.size, rooms: store.rooms.size }, correlationId);
+      }
+
+      // Serve Phase 1 Web Console
+      if (method === 'GET' && (path === '/' || path === '/index.html')) {
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Correlation-Id': correlationId,
+        });
+        res.end(loadIndexHtml());
+        return;
+      }
+
+      // Auth routes (FR-001 to FR-006)
+      if (method === 'POST' && path === '/api/v1/auth/sign-in') {
+        const body = await readJsonBody(req);
+        const email = requireString(body, 'email');
+        const password = requireString(body, 'password');
+        const mfaCode = typeof body.mfaCode === 'string' ? body.mfaCode.trim() : undefined;
+        const { token, context } = identity.signIn({
+          email,
+          password,
+          ...(mfaCode ? { mfaCode } : {}),
+          correlationId,
+        });
+        const cookieFlags = `HttpOnly; SameSite=Lax; Path=/; Max-Age=${12 * 3600}`;
+        return sendJson(
+          res,
+          200,
+          { token, session: formatAuthContext(context) },
+          correlationId,
+          { 'Set-Cookie': `${SESSION_COOKIE}=${encodeURIComponent(token)}; ${cookieFlags}` },
+        );
+      }
+
+      if (method === 'POST' && path === '/api/v1/auth/sign-out') {
+        const token = extractToken(req);
+        if (token) identity.signOut(token, correlationId);
+        return sendJson(
+          res,
+          200,
+          { ok: true },
+          correlationId,
+          { 'Set-Cookie': `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0` },
+        );
+      }
+
+      if (method === 'GET' && path === '/api/v1/auth/me') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { session: formatAuthContext(ctx) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/auth/active-property') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const propertyId = requireString(body, 'propertyId');
+        const updated = identity.switchActiveProperty(ctx, propertyId);
+        return sendJson(res, 200, { session: formatAuthContext(updated) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/auth/password-reset/request') {
+        const body = await readJsonBody(req);
+        const email = requireString(body, 'email');
+        // Never leak whether email exists; token returned only for non-prod demo testing
+        const { resetToken } = identity.requestPasswordReset(email);
+        const includeDemoToken = process.env.NODE_ENV !== 'production' && resetToken !== null;
+        return sendJson(
+          res,
+          200,
+          { ok: true, message: 'If an active account exists, a reset link has been issued.', ...(includeDemoToken ? { devResetToken: resetToken } : {}) },
+          correlationId,
+        );
+      }
+
+      if (method === 'POST' && path === '/api/v1/auth/password-reset/confirm') {
+        const body = await readJsonBody(req);
+        const token = requireString(body, 'token');
+        const newPassword = requireString(body, 'newPassword');
+        identity.confirmPasswordReset(token, newPassword);
+        return sendJson(res, 200, { ok: true }, correlationId);
+      }
+
+      // Staff management routes (FR-004)
+      if (method === 'GET' && path === '/api/v1/staff') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { staff: identity.listStaff(ctx) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/staff/invite') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const member = identity.inviteStaff(ctx, {
+          email: requireString(body, 'email'),
+          fullName: requireString(body, 'fullName'),
+          role: requireString(body, 'role') as StaffRole,
+          tempPassword: requireString(body, 'tempPassword'),
+        });
+        return sendJson(res, 201, { member }, correlationId);
+      }
+
+      const deactivateMatch = path.match(/^\/api\/v1\/staff\/([^/]+)\/deactivate$/);
+      if (method === 'POST' && deactivateMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const reason = typeof body.reason === 'string' ? body.reason : 'deactivated_by_admin';
+        const result = identity.deactivateStaff(ctx, deactivateMatch[1]!, reason);
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      const grantMatch = path.match(/^\/api\/v1\/staff\/([^/]+)\/grants$/);
+      if (method === 'POST' && grantMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = identity.grantDelegatedPermission(
+          ctx,
+          grantMatch[1]!,
+          requireString(body, 'permission') as PermissionKey,
+          requireString(body, 'reason'),
+        );
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      // Property & setup routes (FR-007 to FR-010)
+      if (method === 'GET' && path === '/api/v1/property') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { property: inventory.getProperty(ctx) }, correlationId);
+      }
+
+      if (method === 'PATCH' && path === '/api/v1/property') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const updated = inventory.updateProperty(ctx, body);
+        return sendJson(res, 200, { property: updated }, correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/property/setup-check') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, inventory.validatePropertySetup(ctx), correlationId);
+      }
+
+      // Room types & rooms (FR-009)
+      if (method === 'GET' && path === '/api/v1/room-types') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { roomTypes: inventory.listRoomTypes(ctx) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/room-types') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const rt = inventory.createRoomType(ctx, {
+          code: requireString(body, 'code'),
+          name: requireString(body, 'name'),
+          ...(typeof body.description === 'string' ? { description: body.description } : {}),
+          maxAdults: Number(body.maxAdults ?? 2),
+          maxChildren: Number(body.maxChildren ?? 0),
+          maxOccupancy: Number(body.maxOccupancy ?? 2),
+          baseRateMinor: Number(body.baseRateMinor ?? 0),
+        });
+        return sendJson(res, 201, { roomType: rt }, correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/rooms') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { rooms: inventory.listRooms(ctx) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/rooms') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const room = inventory.createRoom(ctx, {
+          roomTypeId: requireString(body, 'roomTypeId'),
+          roomNumber: requireString(body, 'roomNumber'),
+          ...(typeof body.floor === 'string' ? { floor: body.floor } : {}),
+          ...(typeof body.notes === 'string' ? { notes: body.notes } : {}),
+        });
+        return sendJson(res, 201, { room }, correlationId);
+      }
+
+      const roomMatch = path.match(/^\/api\/v1\/rooms\/([^/]+)$/);
+      if (method === 'DELETE' && roomMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const room = inventory.deactivateRoom(ctx, roomMatch[1]!);
+        return sendJson(res, 200, { room }, correlationId);
+      }
+
+      // Rate plans (FR-011)
+      if (method === 'GET' && path === '/api/v1/rate-plans') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { ratePlans: inventory.listRatePlans(ctx) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/rate-plans') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const ratePlan = inventory.createRatePlan(ctx, {
+          roomTypeId: requireString(body, 'roomTypeId'),
+          code: requireString(body, 'code'),
+          name: requireString(body, 'name'),
+          fallbackRateMinor: Number(body.fallbackRateMinor),
+          ...(typeof body.isDefault === 'boolean' ? { isDefault: body.isDefault } : {}),
+        });
+        return sendJson(res, 201, { ratePlan }, correlationId);
+      }
+
+      const rateDateMatch = path.match(/^\/api\/v1\/rate-plans\/([^/]+)\/dates$/);
+      if (method === 'POST' && rateDateMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const dateOverride = inventory.setRatePlanDateOverride(ctx, {
+          ratePlanId: rateDateMatch[1]!,
+          startDate: requireString(body, 'startDate'),
+          endDate: requireString(body, 'endDate'),
+          nightlyRateMinor: Number(body.nightlyRateMinor),
+        });
+        return sendJson(res, 201, { dateOverride }, correlationId);
+      }
+
+      // Out-of-order blocks (FR-018)
+      if (method === 'GET' && path === '/api/v1/blocks') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { blocks: inventory.listBlocks(ctx) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/blocks') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const block = inventory.scheduleOutOfOrderBlock(ctx, {
+          roomId: requireString(body, 'roomId'),
+          startDate: requireString(body, 'startDate'),
+          endDate: requireString(body, 'endDate'),
+          reason: requireString(body, 'reason'),
+        });
+        return sendJson(res, 201, { block }, correlationId);
+      }
+
+      // Availability & Quotes (FR-012, FR-016)
+      if (method === 'GET' && path === '/api/v1/availability') {
+        const ctx = requireAuth(req, correlationId);
+        const checkIn = url.searchParams.get('checkIn') ?? '';
+        const checkOut = url.searchParams.get('checkOut') ?? '';
+        const adults = Number(url.searchParams.get('adults') ?? '2');
+        const children = Number(url.searchParams.get('children') ?? '0');
+        const roomTypeId = url.searchParams.get('roomTypeId') ?? undefined;
+        const availability = inventory.searchAvailability(ctx, {
+          checkInDate: checkIn,
+          checkOutDate: checkOut,
+          adults,
+          children,
+          ...(roomTypeId ? { roomTypeId } : {}),
+        });
+        return sendJson(res, 200, availability, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/quotes') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const quote = inventory.quoteStayRate(ctx, {
+          roomTypeId: requireString(body, 'roomTypeId'),
+          ...(typeof body.ratePlanId === 'string' ? { ratePlanId: body.ratePlanId } : {}),
+          checkInDate: requireString(body, 'checkInDate'),
+          checkOutDate: requireString(body, 'checkOutDate'),
+        });
+        return sendJson(res, 200, { quote }, correlationId);
+      }
+
+      // Atomic reservation test endpoint (FR-013, UAT-02)
+      if (method === 'POST' && path === '/api/v1/inventory/reserve') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const commitment = await inventory.reserveCapacityAtomically(ctx, {
+          roomTypeId: requireString(body, 'roomTypeId'),
+          checkInDate: requireString(body, 'checkInDate'),
+          checkOutDate: requireString(body, 'checkOutDate'),
+          ...(typeof body.assignedRoomId === 'string' ? { assignedRoomId: body.assignedRoomId } : {}),
+        });
+        return sendJson(res, 201, { commitment }, correlationId);
+      }
+
+      // Audit events (NFR-013)
+      if (method === 'GET' && path === '/api/v1/audit-events') {
+        const ctx = requireAuth(req, correlationId);
+        assertPermission(ctx.membership, ctx.activeProperty.id, 'audit.read');
+        const events = store.getAuditEventsForProperty(ctx.activeProperty.id, 100);
+        return sendJson(res, 200, { events }, correlationId);
+      }
+
+      return sendJson(
+        res,
+        404,
+        { error: { code: 'NOT_FOUND', category: 'not_found', message: `Route not found: ${method} ${path}`, retryable: false, correlationId } },
+        correlationId,
+      );
+    } catch (err) {
+      const safe = toSafeErrorBody(err, correlationId);
+      return sendJson(res, safe.status, safe.body, correlationId);
+    }
+  });
+
+  return { server, store, identity, inventory };
+}
+
+function formatAuthContext(ctx: AuthContext) {
+  return {
+    user: ctx.user,
+    role: ctx.membership.role,
+    delegatedGrants: ctx.membership.delegatedGrants,
+    activeProperty: {
+      id: ctx.activeProperty.id,
+      code: ctx.activeProperty.code,
+      name: ctx.activeProperty.name,
+      timezone: ctx.activeProperty.timezone,
+      currencyCode: ctx.activeProperty.currencyCode,
+      currentBusinessDate: ctx.activeProperty.currentBusinessDate,
+    },
+    availableProperties: ctx.availableProperties,
+  };
+}

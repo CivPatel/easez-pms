@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EasezPMS — EASEZ TECH Hotel Operations (Phase 1)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --ink: #111827;
+      --muted: #5b6472;
+      --border: #dfe4ec;
+      --accent: #0f4c81;
+      --accent-hover: #0b3a63;
+      --ok-bg: #e7f6ec;
+      --ok-ink: #116b36;
+      --warn-bg: #fff4e5;
+      --warn-ink: #9a5200;
+      --err-bg: #fdecec;
+      --err-ink: #a61b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: #0d2137;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.16); color: #e2e8f0;
+    }
+    .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+    select, input, button {
+      font: inherit; font-size: 14px; padding: 8px 10px;
+      border-radius: 6px; border: 1px solid var(--border);
+    }
+    button {
+      background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    button.secondary:hover { background: #f1f5f9; }
+    button.danger { background: #b91c1c; color: #fff; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #60a5fa; outline-offset: 1px;
+    }
+    main { max-width: 1240px; margin: 20px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; margin-bottom: 16px;
+    }
+    .login-wrap { max-width: 480px; margin: 40px auto; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fafbfd; }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { font-size: 12px; text-transform: uppercase; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .pill {
+      display: inline-block; font-size: 11.5px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .pill.err { background: var(--err-bg); color: var(--err-ink); }
+    .msg { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13.5px; }
+    .msg.err { background: var(--err-bg); color: var(--err-ink); border: 1px solid #f5c2c2; }
+    .msg.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid #b6e3c6; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+    .demo-list button { font-size: 12px; padding: 5px 8px; margin: 3px 3px 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>EASEZ TECH</span>
+      <span class="badge">EasezPMS · Phase 1</span>
+      <span id="hdr-business-date" class="badge hidden"></span>
+    </div>
+    <div id="hdr-controls" class="header-controls hidden">
+      <label for="property-select" class="muted" style="color:#cbd5e1">Property:</label>
+      <select id="property-select" aria-label="Switch active property"></select>
+      <span id="hdr-user"></span>
+      <button id="btn-sign-out" class="secondary">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="flash" class="msg hidden" role="status" aria-live="polite"></div>
+
+    <!-- Sign In View -->
+    <section id="view-login" class="login-wrap card">
+      <h1 style="margin-top:0">Operator Sign In</h1>
+      <p class="muted">Secure cloud access for independent hotels (FR-001, FR-006, NFR-014).</p>
+      <form id="login-form">
+        <div class="field" style="margin-bottom:10px">
+          <label for="login-email">Work email</label>
+          <input id="login-email" type="email" required autocomplete="username" placeholder="manager@harborview.example" />
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" />
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label for="login-mfa">MFA code (required for Owner/Admin accounts)</label>
+          <input id="login-mfa" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" />
+        </div>
+        <button type="submit" style="width:100%">Sign in</button>
+      </form>
+      <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border)">
+        <div class="muted" style="margin-bottom:6px"><strong>Synthetic dev accounts</strong> (password printed in server console):</div>
+        <div class="demo-list">
+          <button type="button" class="secondary" onclick="fillDemo('manager@harborview.example')">Manager (no MFA)</button>
+          <button type="button" class="secondary" onclick="fillDemo('desk@harborview.example')">Front Desk</button>
+          <button type="button" class="secondary" onclick="fillDemo('hk@harborview.example')">Housekeeping</button>
+          <button type="button" class="secondary" onclick="fillDemo('finance@harborview.example')">Finance</button>
+          <button type="button" class="secondary" onclick="fillDemo('owner@harborview.example')">Owner (MFA)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authenticated Console -->
+    <section id="view-app" class="hidden">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="availability">Availability &amp; Quotes</button>
+        <button class="tab" data-tab="rooms">Rooms &amp; Readiness</button>
+        <button class="tab" data-tab="rates">Rate Plans</button>
+        <button class="tab" data-tab="setup">Property Setup</button>
+        <button class="tab" data-tab="staff">Staff &amp; RBAC</button>
+        <button class="tab" data-tab="audit">Audit Log</button>
+      </div>
+
+      <div id="tab-availability" class="card">
+        <h2 style="margin-top:0">Availability Search &amp; Rate Quote (FR-012, FR-016)</h2>
+        <form id="avail-form" class="row" style="margin-bottom:14px">
+          <div class="field"><label for="av-in">Check-in</label><input id="av-in" type="date" value="2026-12-23" required /></div>
+          <div class="field"><label for="av-out">Check-out</label><input id="av-out" type="date" value="2026-12-26" required /></div>
+          <div class="field" style="min-width:90px"><label for="av-adults">Adults</label><input id="av-adults" type="number" min="1" max="6" value="2" required /></div>
+          <div class="field" style="min-width:90px"><label for="av-children">Children</label><input id="av-children" type="number" min="0" max="6" value="0" /></div>
+          <button type="submit">Search</button>
+        </form>
+        <div id="avail-results" class="table-wrap"><p class="muted">Run a search to inspect live sellable capacity, peak rate overrides, taxes, and deposits.</p></div>
+      </div>
+
+      <div id="tab-rooms" class="card hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px">
+          <h2 style="margin:0">Rooms &amp; Independent Status Dimensions (FR-039)</h2>
+          <span class="muted">Occupancy · Cleanliness · Operational</span>
+        </div>
+        <div id="rooms-summary" class="grid" style="margin-bottom:14px"></div>
+        <div id="rooms-table" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-rates" class="card hidden">
+        <h2 style="margin-top:0">Rate Plans &amp; Date Overrides (FR-011)</h2>
+        <div id="rates-table" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-setup" class="card hidden">
+        <h2 style="margin-top:0">Property Profile &amp; Go-Live Validation (FR-007–FR-010)</h2>
+        <div id="setup-content"></div>
+      </div>
+
+      <div id="tab-staff" class="card hidden">
+        <h2 style="margin-top:0">Staff &amp; Role Management (FR-003, FR-004)</h2>
+        <div id="staff-content" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-audit" class="card hidden">
+        <h2 style="margin-top:0">Immutable Audit Trail (NFR-013)</h2>
+        <div id="audit-content" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { session: null };
+
+    function fmtMoney(minorStr, currency) {
+      const n = Number(minorStr) / 100;
+      return `${n.toFixed(2)} ${currency}`;
+    }
+
+    function flash(msg, kind = 'ok') {
+      const el = document.getElementById('flash');
+      el.textContent = msg;
+      el.className = `msg ${kind}`;
+      setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function fillDemo(email) {
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-email').focus();
+    }
+
+    function renderHeader() {
+      const s = state.session;
+      const loginView = document.getElementById('view-login');
+      const appView = document.getElementById('view-app');
+      const ctrl = document.getElementById('hdr-controls');
+      const bdate = document.getElementById('hdr-business-date');
+
+      if (!s) {
+        loginView.classList.remove('hidden');
+        appView.classList.add('hidden');
+        ctrl.classList.add('hidden');
+        bdate.classList.add('hidden');
+        return;
+      }
+
+      loginView.classList.add('hidden');
+      appView.classList.remove('hidden');
+      ctrl.classList.remove('hidden');
+      bdate.classList.remove('hidden');
+      bdate.textContent = `Business Date: ${s.activeProperty.currentBusinessDate}`;
+      document.getElementById('hdr-user').textContent = `${s.user.fullName} · ${s.role}`;
+
+      const sel = document.getElementById('property-select');
+      sel.innerHTML = '';
+      for (const p of s.availableProperties) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} (${p.role})`;
+        if (p.id === s.activeProperty.id) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    async function loadTab(tab) {
+      document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('[id^="tab-"]').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+
+      try {
+        if (tab === 'rooms') await loadRooms();
+        if (tab === 'rates') await loadRates();
+        if (tab === 'setup') await loadSetup();
+        if (tab === 'staff') await loadStaff();
+        if (tab === 'audit') await loadAudit();
+      } catch (e) {
+        const target = document.getElementById(`tab-${tab}`);
+        const msg = document.createElement('p');
+        msg.className = 'msg err';
+        msg.textContent = e.message;
+        const old = target.querySelector('.msg.err');
+        if (old) old.remove();
+        target.appendChild(msg);
+      }
+    }
+
+    async function loadRooms() {
+      const { rooms } = await api('/api/v1/rooms');
+      const count = (fn) => rooms.filter(fn).length;
+      document.getElementById('rooms-summary').innerHTML = `
+        <div class="kpi"><div class="label">Total Active Rooms</div><div class="value">${rooms.length}</div></div>
+        <div class="kpi"><div class="label">Inspected</div><div class="value">${count((r) => r.cleanlinessStatus === 'inspected')}</div></div>
+        <div class="kpi"><div class="label">Clean (Needs Insp.)</div><div class="value">${count((r) => r.cleanlinessStatus === 'clean')}</div></div>
+        <div class="kpi"><div class="label">Dirty</div><div class="value">${count((r) => r.cleanlinessStatus === 'dirty')}</div></div>
+        <div class="kpi"><div class="label">Out of Order</div><div class="value">${count((r) => r.operationalStatus === 'out_of_order')}</div></div>
+      `;
+      document.getElementById('rooms-table').innerHTML = `
+        <table><thead><tr><th>Room</th><th>Floor</th><th>Occupancy</th><th>Cleanliness</th><th>Operational</th></tr></thead>
+        <tbody>${rooms.map((r) => `
+          <tr>
+            <td><strong>${r.roomNumber}</strong></td>
+            <td>${r.floor ?? '-'}</td>
+            <td><span class="pill ${r.occupancyStatus === 'vacant' ? 'ok' : 'warn'}">${r.occupancyStatus}</span></td>
+            <td><span class="pill ${r.cleanlinessStatus === 'inspected' ? 'ok' : r.cleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${r.cleanlinessStatus}</span></td>
+            <td><span class="pill ${r.operationalStatus === 'in_service' ? 'ok' : 'err'}">${r.operationalStatus}</span></td>
+          </tr>`).join('')}</tbody></table>`;
+    }
+
+    async function loadRates() {
+      const { ratePlans } = await api('/api/v1/rate-plans');
+      const cur = state.session.activeProperty.currencyCode;
+      document.getElementById('rates-table').innerHTML = `
+        <table><thead><tr><th>Code</th><th>Name</th><th>Fallback Rate</th><th>Date Overrides</th></tr></thead>
+        <tbody>${ratePlans.map((rp) => `
+          <tr>
+            <td><code>${rp.code}</code></td>
+            <td>${rp.name}</td>
+            <td>${fmtMoney(rp.fallbackRateMinor, cur)}</td>
+            <td>${rp.dateOverrides.length ? rp.dateOverrides.map((d) => `${d.startDate} → ${d.endDate}: <strong>${fmtMoney(d.nightlyRateMinor, cur)}</strong>`).join('<br>') : '<span class="muted">None</span>'}</td>
+          </tr>`).join('')}</tbody></table>`;
+    }
+
+    async function loadSetup() {
+      const [{ property }, check] = await Promise.all([api('/api/v1/property'), api('/api/v1/property/setup-check')]);
+      document.getElementById('setup-content').innerHTML = `
+        <div class="grid" style="margin-bottom:14px">
+          <div class="kpi"><div class="label">Property</div><div class="value" style="font-size:17px">${property.name}</div></div>
+          <div class="kpi"><div class="label">Timezone</div><div class="value" style="font-size:17px">${property.timezone}</div></div>
+          <div class="kpi"><div class="label">Currency</div><div class="value" style="font-size:17px">${property.currencyCode}</div></div>
+          <div class="kpi"><div class="label">Deposit Policy</div><div class="value" style="font-size:17px">${property.depositPolicyBps / 100}%</div></div>
+        </div>
+        <p><strong>Live Bookings Gate (FR-010):</strong> <span class="pill ${check.readyForLiveBookings ? 'ok' : 'err'}">${check.readyForLiveBookings ? 'READY' : 'INCOMPLETE'}</span></p>
+        <table><thead><tr><th>Check</th><th>Status</th></tr></thead>
+        <tbody>${check.checks.map((c) => `<tr><td>${c.label}</td><td><span class="pill ${c.ok ? 'ok' : 'err'}">${c.ok ? 'PASS' : 'PENDING'}</span></td></tr>`).join('')}</tbody></table>`;
+    }
+
+    async function loadStaff() {
+      const el = document.getElementById('staff-content');
+      const { staff } = await api('/api/v1/staff');
+      el.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th>Delegated Grants</th><th>Status</th></tr></thead>
+        <tbody>${staff.map((m) => `<tr>
+          <td>${m.fullName}</td><td>${m.email}</td><td><code>${m.role}</code></td>
+          <td>${m.mfaEnabled ? '<span class="pill ok">Enabled</span>' : '<span class="pill warn">Off</span>'}</td>
+          <td>${m.delegatedGrants.length ? m.delegatedGrants.map((g) => `<code>${g}</code>`).join(', ') : '<span class="muted">None</span>'}</td>
+          <td><span class="pill ${m.membershipIsActive ? 'ok' : 'err'}">${m.membershipIsActive ? 'Active' : 'Inactive'}</span></td>
+        </tr>`).join('')}</tbody></table>`;
+    }
+
+    async function loadAudit() {
+      const { events } = await api('/api/v1/audit-events');
+      document.getElementById('audit-content').innerHTML = `<table><thead><tr><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Reason</th><th>Correlation</th></tr></thead>
+        <tbody>${events.map((e) => `<tr>
+          <td>${e.createdAt.slice(0, 19).replace('T', ' ')}</td>
+          <td><code>${e.action}</code></td>
+          <td><span class="pill ${e.outcome === 'success' ? 'ok' : 'err'}">${e.outcome}</span></td>
+          <td>${e.reason ?? '-'}</td>
+          <td><code style="font-size:11px">${(e.correlationId || '').slice(0, 12)}</code></td>
+        </tr>`).join('')}</tbody></table>`;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const mfaCode = document.getElementById('login-mfa').value.trim();
+        const { session } = await api('/api/v1/auth/sign-in', {
+          method: 'POST',
+          body: JSON.stringify({ email, password, ...(mfaCode ? { mfaCode } : {}) }),
+        });
+        state.session = session;
+        renderHeader();
+        flash(`Signed in to ${session.activeProperty.name} as ${session.role}.`);
+      } catch (e) {
+        flash(e.message, 'err');
+      }
+    });
+
+    document.getElementById('btn-sign-out').addEventListener('click', async () => {
+      await api('/api/v1/auth/sign-out', { method: 'POST' });
+      state.session = null;
+      renderHeader();
+      flash('Signed out securely.');
+    });
+
+    document.getElementById('property-select').addEventListener('change', async (ev) => {
+      try {
+        const { session } = await api('/api/v1/auth/active-property', {
+          method: 'POST',
+          body: JSON.stringify({ propertyId: ev.target.value }),
+        });
+        state.session = session;
+        renderHeader();
+        flash(`Switched active property to ${session.activeProperty.name}.`);
+        const active = document.querySelector('.tab.active')?.dataset.tab || 'availability';
+        if (active !== 'availability') await loadTab(active);
+      } catch (e) {
+        flash(e.message, 'err');
+      }
+    });
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => loadTab(btn.dataset.tab));
+    });
+
+    document.getElementById('avail-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const params = new URLSearchParams({
+        checkIn: document.getElementById('av-in').value,
+        checkOut: document.getElementById('av-out').value,
+        adults: document.getElementById('av-adults').value,
+        children: document.getElementById('av-children').value,
+      });
+      try {
+        const data = await api(`/api/v1/availability?${params.toString()}`);
+        const cur = data.currencyCode;
+        document.getElementById('avail-results').innerHTML = data.results.length
+          ? `<table><thead><tr><th>Room Type</th><th>Available</th><th>Nightly Breakdown</th><th>Subtotal</th><th>Taxes</th><th>Est. Total (Provisional)</th><th>Deposit</th></tr></thead>
+            <tbody>${data.results.map((r) => `<tr>
+              <td><strong>${r.name}</strong><br><span class="muted">Max ${r.maxOccupancy} guests</span></td>
+              <td><span class="pill ${r.availableCount > 0 ? 'ok' : 'err'}">${r.availableCount} left</span></td>
+              <td>${r.quote.nights.map((n) => `${n.stayDate}: ${fmtMoney(n.rateMinor, cur)} ${n.source === 'override' ? '(peak)' : ''}`).join('<br>')}</td>
+              <td>${fmtMoney(r.quote.subtotalMinor, cur)}</td>
+              <td>${fmtMoney(r.quote.taxTotalMinor, cur)}</td>
+              <td><strong>${fmtMoney(r.quote.estimatedTotalMinor, cur)}</strong></td>
+              <td>${fmtMoney(r.quote.depositRequiredMinor, cur)}</td>
+            </tr>`).join('')}</tbody></table>`
+          : '<p class="muted">No room types match that guest count.</p>';
+      } catch (e) {
+        flash(e.message, 'err');
+      }
+    });
+
+    // Resume existing session if cookie is valid
+    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); }).catch(() => renderHeader());
+  </script>
+</body>
+</html>

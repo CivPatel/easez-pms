@@ -8,8 +8,8 @@ Cloud-based, multi-tenant hotel property management system designed for independ
 
 | Phase | Scope | SRS Trace | Status |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | Architecture, ADRs, PostgreSQL 16 schema, RBAC matrix, core domain rules & tests | Sec 1–2, 10, 13, 15 | **In Progress / Scaffolded** |
-| **Phase 1** | Identity, RBAC, property setup, room types/rooms, rates, OOO blocks, atomic availability | FR-001–019, UAT-01–02 | Planned |
+| **Phase 0** | Architecture, ADRs, PostgreSQL 16 schema, RBAC matrix, core domain rules & tests | Sec 1–2, 10, 13, 15 | **Complete** |
+| **Phase 1** | Identity, RBAC, property setup, room types/rooms, rates, OOO blocks, atomic availability | FR-001–019, UAT-01–02 | **Complete** |
 | **Phase 2** | Reservations, guest profiles, confirmation numbers, search, 30-day tape chart | FR-020–029, UAT-03 | Planned |
 | **Phase 3** | Front desk queues, walk-ins, check-in/out, exceptions, extend/shorten, room moves | FR-030–038, UAT-04 | Planned |
 | **Phase 4** | Housekeeping & maintenance, 3-dimension room state, mobile view, inspection | FR-039–047, UAT-05 | Planned |
