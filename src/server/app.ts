@@ -9,6 +9,7 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { PmsError, toSafeErrorBody, validationError } from '../core/errors.ts';
 import { assertPermission, type PermissionKey, type StaffRole } from '../core/rbac.ts';
+import { RateLimiter } from '../core/security.ts';
 import { BillingService } from '../modules/billing/service.ts';
 import { FrontDeskService } from '../modules/front-desk/service.ts';
 import { HousekeepingService } from '../modules/housekeeping/service.ts';
@@ -84,13 +85,25 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   }
 }
 
+function securityHeaders(): Record<string, string> {
+  return {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    ...(process.env.NODE_ENV === 'production'
+      ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }
+      : {}),
+  };
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown, correlationId: string, extraHeaders?: Record<string, string>) {
   const payload = JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'X-Correlation-Id': correlationId,
-    'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'no-store',
+    ...securityHeaders(),
     ...extraHeaders,
   });
   res.end(payload);
@@ -111,6 +124,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
   const frontDesk = new FrontDeskService(store, reservations);
   const housekeeping = new HousekeepingService(store);
   const billing = new BillingService(store);
+  const loginLimiter = new RateLimiter(30, 60_000); // NFR-014 login abuse protection
   const publicDir = options?.publicDir ?? resolve(process.cwd(), 'public');
 
   let cachedIndexHtml: string | null = null;
@@ -162,6 +176,17 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
 
       // Auth routes (FR-001 to FR-006)
       if (method === 'POST' && path === '/api/v1/auth/sign-in') {
+        const clientIp = (req.socket.remoteAddress ?? 'unknown');
+        const rl = loginLimiter.check(`login:${clientIp}`);
+        if (!rl.allowed) {
+          throw new PmsError({
+            code: 'RATE_LIMITED',
+            category: 'authentication',
+            httpStatus: 429,
+            message: `Too many sign-in attempts. Retry in ${rl.retryAfterSeconds}s.`,
+            retryable: true,
+          });
+        }
         const body = await readJsonBody(req);
         const email = requireString(body, 'email');
         const password = requireString(body, 'password');

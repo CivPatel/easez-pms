@@ -264,6 +264,46 @@ export class MemoryStore {
     return this._auditEvents.slice();
   }
 
+  getAllImmutableCollections() {
+    return {
+      rateOverrides: this._rateOverrides.slice(),
+      rateSnapshots: this._rateSnapshots.slice(),
+      reservationEvents: this._reservationEvents.slice(),
+      roomStatusEvents: this._roomStatusEvents.slice(),
+      folioEntries: this._folioEntries.slice(),
+      invoices: this._invoices.slice(),
+      nightAuditRuns: this._nightAuditRuns.slice(),
+      integrationEvents: this._integrationEvents.slice(),
+      auditEvents: this._auditEvents.slice(),
+    };
+  }
+
+  restoreImmutableCollections(data: {
+    rateOverrides?: RateOverrideRecord[];
+    rateSnapshots?: ReservationRateSnapshotRecord[];
+    reservationEvents?: ReservationStatusEventRecord[];
+    roomStatusEvents?: RoomStatusEventRecord[];
+    folioEntries?: FolioEntryRecord[];
+    invoices?: InvoiceRecord[];
+    nightAuditRuns?: NightAuditRunRecord[];
+    integrationEvents?: IntegrationEventRecord[];
+    auditEvents?: AuditEventRecord[];
+  }): void {
+    const freezeCopy = <T extends object>(arr: T[] | undefined, target: T[]) => {
+      if (!arr) return;
+      for (const item of arr) target.push(Object.freeze({ ...item }));
+    };
+    freezeCopy(data.rateOverrides, this._rateOverrides);
+    freezeCopy(data.rateSnapshots, this._rateSnapshots);
+    freezeCopy(data.reservationEvents, this._reservationEvents);
+    freezeCopy(data.roomStatusEvents, this._roomStatusEvents);
+    freezeCopy(data.folioEntries, this._folioEntries);
+    freezeCopy(data.invoices, this._invoices);
+    freezeCopy(data.nightAuditRuns, this._nightAuditRuns);
+    freezeCopy(data.integrationEvents, this._integrationEvents);
+    freezeCopy(data.auditEvents, this._auditEvents);
+  }
+
   /**
    * Serializes async work sharing the same lock key — models PostgreSQL row/advisory locks
    * used to enforce zero-overbooking atomic inventory reservations (FR-013, FR-014).
