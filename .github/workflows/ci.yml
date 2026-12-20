@@ -1,0 +1,28 @@
+name: EasezPMS CI
+
+on:
+  push:
+    branches: [main, shiv]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-and-test:
+    name: Node 22 — Integrity Checks & UAT Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run UI, Route, SQL & Dockerfile integrity checks
+        run: npm run check
+
+      - name: Run full UAT test suite (Phases 0–6, UAT-01 to UAT-09)
+        run: npm test

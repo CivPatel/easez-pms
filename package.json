@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node --experimental-strip-types src/server/index.ts",
+    "check": "node scripts/verify.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:core": "node --experimental-strip-types --test tests/core.test.ts",
     "test:phase1": "node --experimental-strip-types --test tests/phase1.test.ts",
