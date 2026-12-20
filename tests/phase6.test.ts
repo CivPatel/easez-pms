@@ -100,7 +100,7 @@ describe('UAT-09 — Backup, integrity checksum & restore drill (NFR-016)', () =
     await frontDesk.checkIn(hvCtx, 'res-hv-1', { depositSatisfied: true });
     billing.postManualCharge(hvCtx, 'res-hv-1', { description: 'Mini-bar', quantity: 1, unitAmountMinor: 1200 });
     const inv = billing.issueInvoice(hvCtx, 'res-hv-1');
-    const closed = await billing.closeBusinessDate(hvCtx);
+    const closed = await billing.closeBusinessDate(hvCtx, { now: new Date('2026-12-21T08:30:00.000Z') }); // 2:30 AM CST
 
     const snapshot = exportStoreSnapshot(store);
 

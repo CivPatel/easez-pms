@@ -6,32 +6,29 @@
   <title>EasezPMS — EASEZ TECH Hotel Command Center</title>
   <style>
     :root {
-      --top-bg: #181c23;
-      --top-hover: #272e3a;
-      --tile-a: #0077ed;
-      --tile-b: #005fc4;
-      --tile-hover: #0086ff;
-      --deck-a: #242933;
-      --deck-b: #191d25;
-      --bg: #eef2f6;
+      --top-bg: #0f1623;
+      --top-hover: #1e293b;
+      --blue: #1565f5;
+      --blue-dark: #0e4fd1;
+      --blue-soft: #eaf2ff;
+      --deck-bg: #111927;
+      --deck-card: #1a2436;
+      --deck-border: rgba(255,255,255,0.08);
+      --bg: #eef2f7;
       --surface: #ffffff;
-      --ink: #111827;
+      --ink: #0f172a;
       --muted: #64748b;
-      --border: #dde3ec;
-      --accent: #0070e0;
-      --accent-dark: #0052a8;
+      --border: #dfe5ee;
       --ok: #10b981;
       --ok-bg: #e7f8f0;
       --ok-ink: #0f7648;
       --warn: #f59e0b;
-      --warn-bg: #fff5e0;
+      --warn-bg: #fff6e3;
       --warn-ink: #9a5200;
       --err: #e11d48;
       --err-bg: #fdecef;
       --err-ink: #a21232;
-      --stay: #64748b;
-      --vacant: #475569;
-      --ooo: #dc2626;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; }
@@ -44,449 +41,420 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* ---------------- Top Dark Global Bar ---------------- */
+    /* ---------------- Top Navigation ---------------- */
     .topbar {
       background: var(--top-bg);
       color: #f8fafc;
-      height: 52px;
-      padding: 0 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      padding: 10px 22px 0;
       position: sticky;
       top: 0;
       z-index: 40;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
     }
-    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .brand-logo {
-      display: flex; align-items: center; gap: 8px;
-      padding-right: 14px; margin-right: 6px;
-      border-right: 1px solid rgba(255,255,255,0.14);
-      cursor: pointer; user-select: none;
+    .topbar-row1 {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding-bottom: 10px;
     }
+    .brand-logo { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .brand-mark {
-      width: 28px; height: 28px; border-radius: 6px;
-      background: linear-gradient(135deg, #0088ff, #004bb5);
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #2575fc, #1252d4);
       display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff;
-      letter-spacing: -0.5px;
     }
     .brand-text { display: flex; flex-direction: column; line-height: 1.05; }
-    .brand-text strong { font-size: 13px; letter-spacing: 1px; color: #fff; }
+    .brand-text strong { font-size: 14px; letter-spacing: 0.7px; }
     .brand-text span { font-size: 9.5px; letter-spacing: 1.4px; color: #94a3b8; text-transform: uppercase; }
 
-    .nav-btn {
-      background: transparent; color: #cbd5e1; border: none;
-      padding: 7px 11px; border-radius: 5px; font-size: 13px; font-weight: 500;
-      cursor: pointer; transition: background 0.15s, color 0.15s;
-      white-space: nowrap;
-    }
-    .nav-btn:hover { background: var(--top-hover); color: #fff; }
-    .nav-btn.active { background: rgba(0, 119, 237, 0.22); color: #60b0ff; font-weight: 600; }
-
-    .global-search {
-      display: flex; align-items: center; background: #fff; border-radius: 5px;
-      padding: 0 8px; height: 32px; width: 175px;
-      transition: width 0.2s, box-shadow 0.2s;
-    }
-    .global-search:focus-within { width: 225px; box-shadow: 0 0 0 2px #3b9eff; }
-    .global-search svg { color: #64748b; flex-shrink: 0; }
-    .global-search input {
-      border: none; outline: none; background: transparent; color: #111827;
-      font-size: 12.5px; width: 100%; padding: 0 6px;
-    }
-
-    .top-pill {
-      display: flex; align-items: center; gap: 6px; font-size: 12px;
-      color: #e2e8f0; padding: 4px 8px; border-radius: 5px; white-space: nowrap;
-    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
     .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block; }
     .live-dot.ok { background: #10b981; box-shadow: 0 0 8px #10b981; }
     .live-dot.err { background: #ef4444; }
     .prop-select {
-      background: #272e3a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 5px; padding: 4px 8px; font-size: 12px; max-width: 190px; cursor: pointer;
+      background: #1a2436; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px; padding: 6px 10px; font-size: 12.5px; cursor: pointer; max-width: 220px;
+    }
+    .icon-bell {
+      position: relative; background: transparent; border: 1px solid rgba(255,255,255,0.14);
+      color: #e2e8f0; border-radius: 8px; width: 34px; height: 34px;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .icon-bell:hover { background: var(--top-hover); }
+    .bell-badge {
+      position: absolute; top: -5px; right: -5px;
+      background: #ef4444; color: #fff; font-size: 10px; font-weight: 800;
+      min-width: 17px; height: 17px; border-radius: 999px; display: grid; place-items: center;
+      border: 2px solid var(--top-bg);
     }
     .logout-btn {
-      background: rgba(255,255,255,0.08); color: #f1f5f9;
-      border: 1px solid rgba(255,255,255,0.14); border-radius: 5px;
-      padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600;
+      background: transparent; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
-    .logout-btn:hover { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; }
+    .logout-btn:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); color: #fecaca; }
 
-    /* ---------------- Sub-brand Strip ---------------- */
+    .topbar-row2 {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 8px 0;
+    }
+    .nav-links { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+    .nav-btn {
+      background: transparent; color: #cbd5e1; border: none;
+      padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--top-hover); color: #fff; }
+    .nav-btn.active { background: var(--blue); color: #fff; font-weight: 600; }
+
+    .global-search {
+      display: flex; align-items: center; background: #fff; border-radius: 9px;
+      padding: 0 10px; height: 34px; width: 230px; flex-shrink: 0;
+    }
+    .global-search input {
+      border: none; outline: none; background: transparent; color: var(--ink);
+      font-size: 12.5px; width: 100%; padding: 0 8px;
+    }
+
+    /* ---------------- Substrip ---------------- */
     .substrip {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      padding: 8px 22px;
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 8px 24px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       font-size: 12.5px; color: var(--muted);
     }
-    .powered { font-size: 14px; color: #7c8798; font-weight: 600; letter-spacing: 0.2px; }
-    .powered strong { color: #0077ed; font-weight: 800; }
+    .powered strong { color: var(--blue); font-weight: 800; }
 
-    /* ---------------- Electric-Blue 2x7 Action Tile Grid ---------------- */
-    .tile-grid-wrap { position: relative; }
-    .tile-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      background: #0055b3;
-      border-bottom: 2px solid #004494;
-      box-shadow: 0 3px 12px rgba(0, 68, 148, 0.18);
-    }
-    .tile-grid.compact .t-sub { display: none; }
-    .tile-grid.compact .action-tile { padding: 11px 10px; min-height: 52px; }
-    .tile-edit-btn {
-      position: absolute; right: 18px; bottom: -26px; z-index: 5;
-      background: #0077ed; color: #fff; border: none; border-radius: 0 0 6px 6px;
-      font-size: 11px; font-weight: 800; letter-spacing: 0.7px;
-      padding: 5px 14px; cursor: pointer;
-      box-shadow: 0 3px 8px rgba(0, 85, 179, 0.28);
-    }
-    .tile-edit-btn:hover { background: #0060c4; }
-    .action-tile {
-      background: linear-gradient(180deg, var(--tile-a) 0%, var(--tile-b) 100%);
-      border: none;
-      border-right: 1px solid rgba(255,255,255,0.22);
-      border-bottom: 1px solid rgba(255,255,255,0.22);
-      color: #fff;
-      padding: 15px 12px;
-      display: flex; align-items: center; gap: 11px;
-      text-align: left; cursor: pointer;
-      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
-      position: relative;
-      min-height: 64px;
-    }
-    .action-tile:hover {
-      background: linear-gradient(180deg, #0d8aff 0%, #006ad9 100%);
-      transform: translateY(-1px);
-      z-index: 2;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-    }
-    .action-tile:active { transform: translateY(0); filter: brightness(0.95); }
-    .action-tile:focus-visible { outline: 3px solid #fde047; outline-offset: -3px; z-index: 3; }
-    .action-tile svg { width: 26px; height: 26px; flex-shrink: 0; opacity: 0.96; }
-    .action-tile .t-label { font-size: 13px; font-weight: 600; line-height: 1.2; }
-    .action-tile .t-sub { font-size: 10.5px; color: rgba(255,255,255,0.78); font-weight: 400; margin-top: 2px; }
+    /* ---------------- Container ---------------- */
+    .page-shell { max-width: 1400px; margin: 0 auto; padding: 20px 22px 48px; }
 
-    /* ---------------- Main Layout ---------------- */
-    .home-grid {
-      max-width: 1400px;
-      margin: 34px auto 36px;
-      padding: 0 18px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
-      gap: 20px;
-      align-items: start;
+    /* ---------------- Home Shortcut Card Grids ---------------- */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px;
     }
-
-    /* ---------------- Charcoal Live Snapshot Deck ---------------- */
-    .hero-deck {
-      background: linear-gradient(155deg, var(--deck-a) 0%, var(--deck-b) 100%);
-      color: #f8fafc;
-      border-radius: 12px;
-      padding: 26px 28px 24px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
-      border: 1px solid rgba(255,255,255,0.06);
-      position: relative;
-      overflow: hidden;
+    .section-label {
+      font-size: 11px; font-weight: 700; color: #64748b;
+      letter-spacing: 0.9px; text-transform: uppercase;
     }
-    .hero-deck::before {
-      content: "";
-      position: absolute; top: -60px; right: -60px; width: 240px; height: 240px;
-      background: radial-gradient(circle, rgba(0, 119, 237, 0.22), transparent 68%);
-      pointer-events: none;
+    .shortcut-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 18px;
     }
-
-    .deck-top {
-      display: grid;
-      grid-template-columns: 1.2fr 0.85fr 1fr 1fr;
-      gap: 18px;
-      align-items: center;
-      margin-bottom: 28px;
-      position: relative;
+    .shortcut-grid.compact .sc-sub { display: none; }
+    .shortcut-grid.compact .sc-card { padding: 12px; }
+    .sc-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 13px;
+      padding: 15px 14px; text-align: left; cursor: pointer;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
     }
-    .greeting h1 {
-      margin: 0; font-size: 32px; font-weight: 300; line-height: 1.12; letter-spacing: -0.5px;
+    .sc-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); border-color: #cbd5e1; }
+    .sc-card.primary {
+      background: linear-gradient(155deg, #2575fc 0%, #1458dc 100%);
+      border-color: transparent; color: #fff;
+      box-shadow: 0 6px 18px rgba(21, 101, 245, 0.25);
     }
-    .greeting p { margin: 8px 0 0; font-size: 12.5px; color: #94a3b8; }
-
-    .occ-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .occ-ring {
-      width: 86px; height: 86px; border-radius: 50%;
-      background: conic-gradient(#22a7f0 calc(var(--pct, 0) * 1%), rgba(255,255,255,0.12) 0);
+    .sc-card.primary:hover { box-shadow: 0 10px 24px rgba(21, 101, 245, 0.35); }
+    .sc-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: #eef4ff; color: var(--blue);
       display: grid; place-items: center;
-      transition: background 0.4s ease;
     }
-    .occ-ring-inner {
-      width: 68px; height: 68px; border-radius: 50%;
-      background: #1e232c; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    }
-    .occ-ring-inner strong { font-size: 20px; font-weight: 700; line-height: 1; }
-    .occ-ring-inner span { font-size: 9px; color: #94a3b8; text-transform: uppercase; margin-top: 2px; }
-    .adr-block { text-align: center; }
-    .adr-block strong { font-size: 22px; font-weight: 300; letter-spacing: -0.3px; }
-    .adr-block span { display: block; font-size: 10.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
+    .sc-card.primary .sc-icon { background: rgba(255,255,255,0.2); color: #fff; }
+    .sc-title { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+    .sc-sub { font-size: 11.5px; color: var(--muted); }
+    .sc-card.primary .sc-sub { color: rgba(255,255,255,0.82); }
 
-    .stat-stack { display: flex; flex-direction: column; gap: 10px; }
-    .stat-item {
-      display: flex; align-items: center; gap: 10px;
-      cursor: pointer; padding: 3px 6px; border-radius: 6px;
-      transition: background 0.15s;
+    /* ---------------- Home Main Split ---------------- */
+    .home-split {
+      display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(320px, 1fr); gap: 20px; align-items: start;
     }
-    .stat-item:hover { background: rgba(255,255,255,0.07); }
-    .stat-num { font-size: 26px; font-weight: 300; min-width: 40px; text-align: right; line-height: 1; color: #fff; }
-    .stat-num.accent { color: #38bdf8; }
-    .stat-num.warn { color: #fbbf24; }
-    .stat-lbl { font-size: 11.5px; color: #94a3b8; line-height: 1.2; }
+    .hero-deck {
+      background: var(--deck-bg); color: #f8fafc; border-radius: 18px;
+      padding: 28px; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+      border: 1px solid var(--deck-border);
+    }
+    .deck-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      flex-wrap: wrap; margin-bottom: 22px;
+    }
+    .deck-greeting .eyebrow { font-size: 11px; letter-spacing: 0.9px; color: #94a3b8; text-transform: uppercase; font-weight: 600; }
+    .deck-greeting h1 { margin: 4px 0 4px; font-size: 32px; font-weight: 700; letter-spacing: -0.6px; }
+    .deck-greeting p { margin: 0; font-size: 13px; color: #94a3b8; }
 
-    /* Stacked Room Bar */
-    .bar-section { margin-top: 20px; }
-    .bar-label-row {
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 11.5px; color: #94a3b8; margin-bottom: 8px;
+    .deck-hero-metrics { display: flex; align-items: center; gap: 24px; }
+    .occ-ring {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: conic-gradient(#2575fc calc(var(--pct, 0) * 1%), rgba(255,255,255,0.12) 0);
+      display: grid; place-items: center;
     }
-    .bar-row { display: flex; align-items: center; gap: 12px; }
-    .bar-side {
-      min-width: 68px; display: flex; align-items: center; gap: 6px;
-      color: #cbd5e1; font-size: 12px;
+    .occ-inner {
+      width: 78px; height: 78px; border-radius: 50%; background: var(--deck-bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
-    .bar-side strong { font-size: 22px; font-weight: 300; color: #fff; }
+    .occ-inner strong { font-size: 22px; line-height: 1; }
+    .occ-inner span { font-size: 9px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.7px; margin-top: 3px; }
+    .adr-hero strong { display: block; font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    .adr-hero span { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.7px; }
+
+    .kpi-grid-dark { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+    .dk-kpi {
+      background: var(--deck-card); border: 1px solid var(--deck-border);
+      border-radius: 12px; padding: 14px 16px; cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .dk-kpi:hover { background: #222f46; border-color: rgba(255,255,255,0.18); }
+    .dk-kpi .num { font-size: 26px; font-weight: 700; line-height: 1.1; }
+    .dk-kpi .num.blue { color: #60a5fa; }
+    .dk-kpi .num.teal { color: #2dd4bf; }
+    .dk-kpi .num.amber { color: #fbbf24; }
+    .dk-kpi .lbl { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+
+    .bar-head { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 8px; }
+    .bar-head strong { color: #cbd5e1; letter-spacing: 0.7px; text-transform: uppercase; }
     .stacked-bar {
-      flex: 1; height: 36px; border-radius: 6px; overflow: hidden;
-      display: flex; background: rgba(255,255,255,0.06);
-      box-shadow: inset 0 1px 3px rgba(0,0,0,0.35);
+      height: 36px; border-radius: 9px; overflow: hidden; display: flex;
+      background: rgba(255,255,255,0.06); margin-bottom: 10px;
     }
     .seg {
-      height: 100%; display: flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 700; color: #fff;
-      cursor: pointer; transition: filter 0.15s, flex-grow 0.4s ease;
-      border-right: 1px solid rgba(15, 23, 42, 0.35);
-      min-width: 28px;
-      padding: 0 4px;
+      height: 100%; display: grid; place-items: center;
+      font-size: 12.5px; font-weight: 700; color: #fff; cursor: pointer; min-width: 28px;
+      border-right: 1px solid var(--deck-bg); transition: filter 0.15s;
     }
-    .seg:last-child { border-right: none; }
-    .seg:hover { filter: brightness(1.16); }
-    .seg.s-ci { background: #0077ed; }
+    .seg:hover { filter: brightness(1.15); }
+    .seg.s-ci { background: #2563eb; }
     .seg.s-stay { background: #64748b; }
-    .seg.s-vac { background: #1f8a70; }
+    .seg.s-vac { background: #10b981; }
     .seg.s-dirty { background: #d97706; }
-    .seg.s-ooo { background: #dc2626; }
-    .seg.t-0 { background: #3b4657; }
-    .seg.t-1 { background: #4d5d73; }
-    .seg.t-2 { background: #0f4c81; }
-    .seg.t-3 { background: #1e293b; }
+    .seg.s-ooo { background: #e11d48; }
+    .dot-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: #94a3b8; margin-bottom: 24px; }
+    .dot-legend b { color: #e2e8f0; }
+    .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 5px; }
 
-    .bar-legend {
-      display: flex; flex-wrap: wrap; gap: 12px; margin-top: 9px;
-      font-size: 11px; color: #94a3b8;
+    .rt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .rt-dark {
+      background: var(--deck-card); border: 1px solid var(--deck-border);
+      border-radius: 12px; padding: 14px 16px; cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
     }
-    .bar-legend span { display: inline-flex; align-items: center; gap: 5px; }
-    .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+    .rt-dark:hover { border-color: #3b82f6; transform: translateY(-2px); }
+    .rt-dark .top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+    .rt-code {
+      font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 5px;
+      background: rgba(37, 99, 235, 0.25); color: #93c5fd;
+    }
+    .rt-price { font-size: 23px; font-weight: 700; margin-bottom: 10px; }
+    .rt-price span { font-size: 12px; color: #94a3b8; font-weight: 400; }
+    .rt-track { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 6px; }
+    .rt-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2575fc, #10b981); }
+    .rt-meta { font-size: 11.5px; color: #94a3b8; }
+    .rt-meta b { color: #f8fafc; }
 
-    .rt-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-      gap: 8px; margin-top: 10px;
+    /* ---------------- News Panel ---------------- */
+    .news-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
     }
-    .rt-chip {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.09);
-      border-radius: 7px; padding: 8px 10px; cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .rt-chip:hover { background: rgba(0,119,237,0.22); border-color: rgba(56,189,248,0.5); }
-    .rt-chip .code { font-size: 11px; font-weight: 700; color: #38bdf8; }
-    .rt-chip .rate { font-size: 13px; color: #fff; font-weight: 600; }
-    .rt-chip .cnt { font-size: 11px; color: #94a3b8; }
-
-    /* ---------------- Right Operations & Security Brief Panel ---------------- */
-    .news-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-      overflow: hidden;
-    }
-    .news-notch {
-      display: flex; align-items: flex-end; justify-content: space-between;
-      padding: 14px 20px 0; border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, #fafbfd 0%, #fff 100%);
-    }
-    .news-notch-title {
-      font-size: 20px; font-weight: 400; color: #334155;
-      padding: 5px 28px 6px 12px;
-      border: 1px solid #cbd5e1; border-bottom: 1px solid #fff;
-      border-radius: 4px 4px 0 0; margin-bottom: -1px; background: #fff;
-      letter-spacing: 0.2px;
-    }
+    .news-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+    .news-head h2 { margin: 0; font-size: 21px; }
     .news-tabs {
-      display: flex; border-bottom: 1px solid var(--border); background: #f8fafc;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 14px;
     }
     .news-tab {
-      flex: 1; background: transparent; border: none; padding: 12px 10px;
+      background: transparent; border: none; padding: 7px 6px; border-radius: 7px;
       font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer;
-      border-bottom: 2px solid transparent; transition: all 0.15s;
     }
-    .news-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: #fff; }
-    .news-body { padding: 18px 20px; }
-
-    .alert-card {
-      border: 1px solid var(--border); border-left: 4px solid var(--accent);
-      border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
-      cursor: pointer; transition: background 0.15s, transform 0.12s;
-      background: #fff;
+    .news-tab.active { background: #fff; color: var(--blue); box-shadow: 0 1px 4px rgba(15,23,42,0.08); }
+    .alert-item {
+      display: flex; gap: 12px; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px; cursor: pointer; background: #fff;
+      transition: background 0.14s, border-color 0.14s;
     }
-    .alert-card:hover { background: #f8fafc; transform: translateX(2px); }
-    .alert-card.high { border-left-color: #e11d48; }
-    .alert-card.warn { border-left-color: #f59e0b; }
-    .alert-card strong { display: block; font-size: 13px; color: var(--ink); }
-    .alert-card span { font-size: 12px; color: var(--muted); }
-
-    .imp-badge {
-      display: inline-block; background: #111827; color: #fff;
-      font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px;
-      padding: 3px 8px; border-radius: 3px; margin-right: 6px;
+    .alert-item:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .alert-ico {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: grid; place-items: center; background: #eaf2ff; color: var(--blue);
     }
-    .sec-title { font-size: 18px; font-weight: 600; margin: 10px 0; line-height: 1.3; }
-    .sec-copy { font-size: 13px; color: #475569; margin: 8px 0; }
+    .alert-ico.high { background: #fdecef; color: var(--err); }
+    .alert-ico.warn { background: #fff6e3; color: #d97706; }
+    .alert-item strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .alert-item p { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+    .alert-link { font-size: 12px; font-weight: 700; color: var(--blue); }
 
-    .feed-item {
-      padding: 8px 0; border-bottom: 1px solid #eef2f6; font-size: 12.5px;
-      display: flex; justify-content: space-between; gap: 8px;
+    /* ---------------- Dedicated Sub-Page Header ---------------- */
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      margin-bottom: 18px; flex-wrap: wrap;
     }
-    .feed-item:last-child { border-bottom: none; }
+    .page-title-group { display: flex; align-items: center; gap: 12px; }
+    .back-btn {
+      background: #fff; border: 1px solid var(--border); color: var(--ink);
+      border-radius: 9px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .back-btn:hover { background: #f1f5f9; }
+    .page-header h1 { margin: 0; font-size: 22px; }
 
-    /* ---------------- Inner Workspace Views ---------------- */
-    .workspace-wrap { max-width: 1360px; margin: 18px auto 40px; padding: 0 18px; }
+    /* ---------------- 3-Step Reservation Wizard ---------------- */
+    .wizard-steps {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;
+    }
+    .w-step {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+      color: var(--muted); font-size: 13px; font-weight: 600;
+    }
+    .w-step.active { border-color: var(--blue); color: var(--ink); background: var(--blue-soft); }
+    .w-step.done { border-color: var(--ok); color: var(--ok-ink); background: var(--ok-bg); }
+    .w-num {
+      width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0; color: #475569;
+      display: grid; place-items: center; font-weight: 800; font-size: 12px; flex-shrink: 0;
+    }
+    .w-step.active .w-num { background: var(--blue); color: #fff; }
+    .w-step.done .w-num { background: var(--ok); color: #fff; }
+
+    .wizard-layout {
+      display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr); gap: 20px; align-items: start;
+    }
+    .summary-sticky { position: sticky; top: 118px; }
+    .nights-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--blue-soft); color: var(--blue);
+      border: 1px solid #bfdbfe; border-radius: 999px;
+      padding: 6px 14px; font-weight: 700; font-size: 13.5px;
+    }
+    .nights-stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+    .nights-stepper button { background: #f8fafc; border: none; padding: 8px 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .nights-stepper button:hover { background: #e2e8f0; }
+    .nights-stepper span { padding: 0 12px; font-weight: 700; font-size: 13.5px; min-width: 78px; text-align: center; }
+
+    .room-pick-grid { display: grid; gap: 12px; margin-top: 14px; }
+    .room-pick {
+      border: 2px solid var(--border); border-radius: 13px; padding: 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      cursor: pointer; background: #fff; transition: all 0.14s;
+    }
+    .room-pick:hover { border-color: #93c5fd; background: #fafcff; }
+    .room-pick.selected { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 3px rgba(21,101,245,0.12); }
+    .room-pick.unavailable { opacity: 0.55; cursor: not-allowed; }
+    .pay-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .pay-card {
+      border: 2px solid var(--border); border-radius: 13px; padding: 18px 14px;
+      text-align: center; cursor: pointer; background: #fff; transition: all 0.14s;
+    }
+    .pay-card:hover { border-color: #93c5fd; }
+    .pay-card.selected { border-color: var(--blue); background: var(--blue-soft); }
+    .pay-card strong { display: block; margin-top: 8px; font-size: 14.5px; }
+    .pay-card span { font-size: 12px; color: var(--muted); }
+
+    /* ---------------- Shared Components ---------------- */
     .card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
     .card h2 { margin-top: 0; font-size: 18px; }
     .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-    .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fafbfd; }
-    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fafbfd; }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .kpi .value { font-size: 21px; font-weight: 700; margin-top: 2px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-    .field { display: flex; flex-direction: column; gap: 4px; min-width: 145px; }
-    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    select, input, button.btn {
-      font: inherit; font-size: 13.5px; padding: 8px 10px;
-      border-radius: 6px; border: 1px solid var(--border);
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
+    .field label { font-size: 12px; font-weight: 600; color: #334155; }
+    select, input, textarea {
+      font: inherit; font-size: 13.5px; padding: 9px 11px;
+      border-radius: 8px; border: 1px solid var(--border); background: #fff;
     }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: var(--blue); }
     button.btn, .btn-link {
-      background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600;
-      padding: 8px 12px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      background: var(--blue); color: #fff; border: none; cursor: pointer; font-weight: 600;
+      padding: 9px 15px; border-radius: 9px; font-size: 13.5px;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.14s;
     }
-    button.btn:hover, .btn-link:hover { background: var(--accent-dark); }
+    button.btn:hover, .btn-link:hover { background: var(--blue-dark); }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
     button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--border); }
     button.btn.secondary:hover { background: #f1f5f9; }
-    button.btn.danger { background: #dc2626; color: #fff; }
+    button.btn.danger { background: var(--err); color: #fff; }
+    button.btn.lg { padding: 12px 20px; font-size: 14.5px; }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); background: #fafbfd; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: #fafbfd; letter-spacing: 0.4px; }
     .table-wrap { overflow-x: auto; }
-    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
     .pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
     .pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
     .pill.err { background: var(--err-bg); color: var(--err-ink); }
     .muted { color: var(--muted); font-size: 12.5px; }
+    .banner {
+      padding: 13px 16px; border-radius: 11px; margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px;
+    }
+    .banner.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid #a7f3d0; }
+    .banner.warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #fde68a; }
     .hidden { display: none !important; }
 
-    .cal-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .cal-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
     .cal-table { border-collapse: collapse; font-size: 11px; min-width: 1100px; }
-    .cal-table th, .cal-table td { border: 1px solid #e5eaf1; padding: 4px 5px; text-align: center; white-space: nowrap; }
+    .cal-table th, .cal-table td { border: 1px solid #e5eaf1; padding: 5px; text-align: center; white-space: nowrap; }
     .cal-table th.room-col, .cal-table td.room-col { position: sticky; left: 0; background: #fafbfd; z-index: 2; text-align: left; min-width: 96px; font-weight: 600; }
     .cell-stay { background: #dbeafe; color: #1e3a8a; font-weight: 600; }
     .cell-ooo { background: #fee2e2; color: #991b1b; font-weight: 600; }
     .cell-free { background: #fff; color: #94a3b8; }
-    .cal-type-row td { background: #f1f5f9; font-weight: 700; color: #0f4c81; }
+    .cal-type-row td { background: #f1f5f9; font-weight: 700; color: #0e4fd1; }
 
-    /* ---------------- Flash Toast ---------------- */
     .flash-toast {
-      position: fixed; top: 62px; right: 18px; z-index: 60;
-      padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
-      max-width: 420px;
+      position: fixed; top: 18px; right: 20px; z-index: 100;
+      padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); max-width: 440px;
     }
     .flash-toast.ok { background: #065f46; color: #ecfdf5; }
     .flash-toast.err { background: #991b1b; color: #fef2f2; }
 
-    /* ---------------- Floating Help Concierge Button ---------------- */
-    .fab-help {
-      position: fixed; bottom: 20px; right: 20px; z-index: 50;
-      width: 56px; height: 56px; border-radius: 50%;
-      background: linear-gradient(135deg, #e11d48, #be123c);
-      color: #fff; border: none; cursor: pointer;
-      box-shadow: 0 6px 20px rgba(225, 29, 72, 0.42);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-size: 9px; font-weight: 800; letter-spacing: 0.6px;
-      transition: transform 0.15s;
-    }
-    .fab-help:hover { transform: scale(1.06); }
-    .fab-badge {
-      position: absolute; top: -2px; left: -2px;
-      background: #f59e0b; color: #111827; font-size: 10.5px; font-weight: 800;
-      min-width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center;
-      border: 2px solid #fff;
-    }
-    .help-popover {
-      position: fixed; bottom: 86px; right: 20px; z-index: 51;
-      width: 320px; background: #fff; border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
-      font-size: 12.5px;
-    }
-
     /* ---------------- Login Screen ---------------- */
     .login-shell {
       min-height: 100vh;
-      background: linear-gradient(135deg, #0d2137 0%, #15355a 55%, #005fc4 100%);
+      background: linear-gradient(135deg, #0b1220 0%, #152b4f 52%, #1565f5 100%);
       display: grid; place-items: center; padding: 20px;
     }
     .login-card {
-      background: #fff; border-radius: 14px; padding: 32px 30px;
-      width: 100%; max-width: 460px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+      background: #fff; border-radius: 18px; padding: 34px 32px;
+      width: 100%; max-width: 460px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
     }
     .demo-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .demo-chips button {
-      font-size: 11.5px; padding: 5px 9px; border-radius: 999px;
+      font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
       background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b; cursor: pointer;
     }
-    .demo-chips button:hover { background: #e0f2fe; border-color: #38bdf8; }
+    .demo-chips button:hover { background: #eaf2ff; border-color: #93c5fd; }
 
-    /* ---------------- Responsive ---------------- */
-    @media (max-width: 1120px) {
-      .tile-grid { grid-template-columns: repeat(3, 1fr); }
-      .home-grid { grid-template-columns: 1fr; }
+    @media (max-width: 1180px) {
+      .shortcut-grid { grid-template-columns: repeat(4, 1fr); }
+      .home-split, .wizard-layout { grid-template-columns: 1fr; }
     }
     @media (max-width: 720px) {
-      .tile-grid { grid-template-columns: repeat(2, 1fr); }
-      .deck-top { grid-template-columns: 1fr 1fr; }
-      .nav-btn, .global-search { display: none; }
-      .topbar { padding: 0 10px; }
-      .greeting h1 { font-size: 24px; }
+      .shortcut-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid-dark, .pay-options, .wizard-steps { grid-template-columns: 1fr; }
+      .global-search { display: none; }
+      .page-shell { padding: 14px; }
     }
   </style>
 </head>
 <body>
   <div id="flash" class="flash-toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- ================= SIGN IN VIEW ================= -->
+  <!-- ================= LOGIN ================= -->
   <section id="view-login" class="login-shell">
     <div class="login-card">
-      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px">
-        <div class="brand-mark" style="width:38px;height:38px;font-size:18px">EZ</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div class="brand-mark" style="width:42px;height:42px;font-size:17px">EZ</div>
         <div>
-          <div style="font-weight:800; font-size:19px; letter-spacing:0.3px">EASEZ TECH</div>
-          <div style="font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:1.1px">EasezPMS Cloud Operations</div>
+          <div style="font-weight:800;font-size:20px">EASEZ TECH</div>
+          <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1.2px">EasezPMS Cloud Operations</div>
         </div>
       </div>
-      <h1 style="margin:0 0 6px; font-size:22px">Welcome back</h1>
-      <p class="muted" style="margin:0 0 18px">Sign in to manage reservations, front desk, housekeeping &amp; night audit.</p>
+      <h1 style="margin:0 0 6px;font-size:22px">Welcome back</h1>
+      <p class="muted" style="margin:0 0 18px">Sign in to your hotel command center.</p>
       <form id="login-form">
         <div class="field" style="margin-bottom:10px">
           <label for="login-email">Work email</label>
@@ -497,15 +465,15 @@
           <input id="login-password" type="password" required autocomplete="current-password" />
         </div>
         <div class="field" style="margin-bottom:16px">
-          <label for="login-mfa">MFA code (Owner/Admin accounts only)</label>
+          <label for="login-mfa">MFA code (Owner/Admin only)</label>
           <input id="login-mfa" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit rotating code" />
         </div>
-        <button type="submit" class="btn" style="width:100%; justify-content:center; padding:11px">Sign in to Command Center</button>
+        <button type="submit" class="btn lg" style="width:100%;justify-content:center">Sign in to Command Center</button>
       </form>
-      <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border)">
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
         <div class="muted"><strong>Quick-fill dev accounts</strong> (password: <code>EasezDemo!2026</code>):</div>
         <div class="demo-chips">
-          <button type="button" onclick="fillDemo('manager@harborview.example')">Manager (no MFA)</button>
+          <button type="button" onclick="fillDemo('manager@harborview.example')">Manager</button>
           <button type="button" onclick="fillDemo('desk@harborview.example')">Front Desk</button>
           <button type="button" onclick="fillDemo('hk@harborview.example')">Housekeeping</button>
           <button type="button" onclick="fillDemo('finance@harborview.example')">Finance</button>
@@ -515,279 +483,379 @@
     </div>
   </section>
 
-  <!-- ================= AUTHENTICATED SHELL ================= -->
+  <!-- ================= APP SHELL ================= -->
   <div id="view-app" class="hidden">
-    <!-- Top Dark Global Command Bar -->
     <header class="topbar">
-      <div class="topbar-left">
-        <div class="brand-logo" onclick="openTab('home')" title="Return to Command Center">
+      <div class="topbar-row1">
+        <div class="brand-logo" onclick="navigate('home')">
           <div class="brand-mark">EZ</div>
           <div class="brand-text">
             <strong>EASEZ PMS</strong>
             <span>Command Center</span>
           </div>
         </div>
-        <button class="nav-btn active" data-nav="home" onclick="openTab('home')">Home</button>
-        <button class="nav-btn" data-nav="reservations" onclick="openTab('reservations')">Find</button>
-        <button class="nav-btn" data-nav="calendar" onclick="openTab('calendar')">Calendar</button>
-        <button class="nav-btn" data-nav="frontdesk" onclick="openTab('frontdesk')">Front Desk</button>
-        <button class="nav-btn" data-nav="housekeeping" onclick="openTab('housekeeping')">Housekeeping</button>
-        <button class="nav-btn" data-nav="billing" onclick="openTab('billing')">Folios</button>
-        <button class="nav-btn" data-nav="reports" onclick="openTab('reports')">Reports</button>
-        <button class="nav-btn" data-nav="setup" onclick="openTab('setup')">Manage</button>
+        <div class="topbar-right">
+          <span class="live-dot" id="live-dot" title="Live updates"></span>
+          <select id="property-select" class="prop-select" aria-label="Switch property"></select>
+          <span id="hdr-user" style="font-weight:600"></span>
+          <span id="hdr-bdate" style="color:#93c5fd;font-weight:600"></span>
+          <button type="button" class="icon-bell" onclick="navigate('home'); switchNewsTab('alerts')" aria-label="Alerts">
+            <span id="bell-count" class="bell-badge">0</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+          <button type="button" id="btn-sign-out" class="logout-btn">Logout</button>
+        </div>
       </div>
-      <div class="topbar-right">
+      <div class="topbar-row2">
+        <nav class="nav-links" aria-label="Primary navigation">
+          <button class="nav-btn active" data-nav="home" onclick="navigate('home')">Home</button>
+          <button class="nav-btn" data-nav="reservations" onclick="navigate('reservations')">Find</button>
+          <button class="nav-btn" data-nav="create-reservation" onclick="openBookingWizard('direct')">New Booking</button>
+          <button class="nav-btn" data-nav="calendar" onclick="navigate('calendar')">Calendar</button>
+          <button class="nav-btn" data-nav="frontdesk" onclick="navigate('frontdesk')">Front Desk</button>
+          <button class="nav-btn" data-nav="housekeeping" onclick="navigate('housekeeping')">Housekeeping</button>
+          <button class="nav-btn" data-nav="billing" onclick="navigate('billing')">Folios</button>
+          <button class="nav-btn" data-nav="nightaudit" onclick="navigate('nightaudit')">Night Audit</button>
+          <button class="nav-btn" data-nav="reports" onclick="navigate('reports')">Reports</button>
+          <button class="nav-btn" data-nav="setup" onclick="navigate('setup')">Manage</button>
+        </nav>
         <form class="global-search" id="global-search-form">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="global-search-input" type="text" placeholder="Room #, Guest, Conf #" aria-label="Global search" />
         </form>
-        <span class="top-pill" title="Live updates status"><span id="live-dot" class="live-dot"></span></span>
-        <select id="property-select" class="prop-select" aria-label="Switch active property"></select>
-        <span id="hdr-user" class="top-pill" style="font-weight:600"></span>
-        <span id="hdr-bdate" class="top-pill" style="color:#93c5fd;font-weight:600"></span>
-        <button id="btn-sign-out" class="logout-btn">Logout</button>
       </div>
     </header>
 
-    <!-- Subtle Sub-brand Strip -->
     <div class="substrip">
       <div id="substrip-prop">Active property</div>
       <div class="powered">Powered by <strong>EASEZ TECH™</strong></div>
     </div>
 
-    <!-- Electric-Blue 2x7 Quick-Action Tile Grid -->
-    <div class="tile-grid-wrap">
-      <nav class="tile-grid" id="tile-grid" aria-label="Quick hotel actions">
-        <button class="action-tile" onclick="openTab('guests')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v3m0 3h.01"/></svg>
-          <div><div class="t-label">Find Guest</div><div class="t-sub">Profiles &amp; matches</div></div>
-        </button>
-        <button class="action-tile" onclick="openCreateBooking('direct')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6m-3-3h6"/></svg>
-          <div><div class="t-label">Create Reservation</div><div class="t-sub">Direct or phone</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('reservations')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
-          <div><div class="t-label">Find Reservation</div><div class="t-sub">Search &amp; modify</div></div>
-        </button>
-        <button class="action-tile" onclick="openCreateBooking('walk_in')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-9 4 2 2 7M10 12l-2-4 5-1 3 4"/></svg>
-          <div><div class="t-label">Walk-In</div><div class="t-sub">Same-day arrival</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('frontdesk')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h20M6 12l4-1 8-6 2 2-6 8-1 4-3-3-3 1z"/></svg>
-          <div><div class="t-label">View Departures</div><div class="t-sub">Check-outs due</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('availability')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>
-          <div><div class="t-label">Rates &amp; Quote</div><div class="t-sub">Live tax quote</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('setup')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
-          <div><div class="t-label">Property Setup</div><div class="t-sub">Policies &amp; taxes</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('frontdesk')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12 21 2m-4 4 3 3m-6-1 2 2"/></svg>
-          <div><div class="t-label">View Arrivals</div><div class="t-sub">Today's check-ins</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('reports')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
-          <div><div class="t-label">Reports</div><div class="t-sub">ADR, RevPAR, CSV</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('calendar')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M8 5v14M16 5v14"/></svg>
-          <div><div class="t-label">Future Availability</div><div class="t-sub">30-day tape chart</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('frontdesk')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
-          <div><div class="t-label">In-House List</div><div class="t-sub">Active stays</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('housekeeping')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v8m-5 4h10l2 8H5l2-8zM8 10h8"/></svg>
-          <div><div class="t-label">Housekeeping</div><div class="t-sub">Tasks &amp; inspection</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('billing')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <div><div class="t-label">Cashier &amp; Folios</div><div class="t-sub">Charges &amp; receipts</div></div>
-        </button>
-        <button class="action-tile" onclick="openTab('nightaudit')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <div><div class="t-label">Night Audit</div><div class="t-sub">Close business date</div></div>
-        </button>
-      </nav>
-      <button type="button" class="tile-edit-btn" onclick="toggleCompactTiles()" title="Toggle compact or detailed action tiles">EDIT</button>
-    </div>
+    <main class="page-shell">
+      <!-- ================= PAGE: HOME ================= -->
+      <section id="page-home">
+        <div class="section-head">
+          <span class="section-label">Front Desk</span>
+          <button type="button" class="btn secondary" style="padding:5px 11px;font-size:12px" onclick="toggleCompactShortcuts()">Edit shortcuts</button>
+        </div>
+        <div class="shortcut-grid" id="sc-grid-1">
+          <button class="sc-card" onclick="navigate('guests')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+            <div><div class="sc-title">Find Guest</div><div class="sc-sub">Profiles &amp; matches</div></div>
+          </button>
+          <button class="sc-card primary" onclick="openBookingWizard('direct')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 8v8m-4-4h8"/></svg></div>
+            <div><div class="sc-title">Create Reservation</div><div class="sc-sub">3-step guided booking</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('reservations')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></div>
+            <div><div class="sc-title">Find Reservation</div><div class="sc-sub">Search &amp; modify</div></div>
+          </button>
+          <button class="sc-card primary" onclick="openBookingWizard('walk_in')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg></div>
+            <div><div class="sc-title">Walk-In</div><div class="sc-sub">Same-day arrival</div></div>
+          </button>
+          <button class="sc-card primary" onclick="navigate('frontdesk')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div>
+            <div><div class="sc-title">View Arrivals</div><div class="sc-sub">Today's check-ins</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('frontdesk')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></div>
+            <div><div class="sc-title">View Departures</div><div class="sc-sub">Check-outs due</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('frontdesk')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></div>
+            <div><div class="sc-title">In-House List</div><div class="sc-sub">Active stays</div></div>
+          </button>
+        </div>
 
-    <!-- ================= HOME COMMAND CENTER ================= -->
-    <section id="tab-home" class="home-grid">
-      <!-- Left: Charcoal Live Property Snapshot Deck -->
-      <div class="hero-deck">
-        <div class="deck-top">
-          <div class="greeting">
-            <h1 id="home-greeting">Good Afternoon,<br/>Operator!</h1>
-            <p id="home-subtitle">Loading live snapshot…</p>
-          </div>
-          <div class="occ-ring-wrap">
-            <div class="occ-ring" id="home-occ-ring" style="--pct: 0">
-              <div class="occ-ring-inner">
-                <strong id="home-occ-val">0%</strong>
-                <span>Occupancy</span>
+        <div class="section-head"><span class="section-label">Rates, Housekeeping &amp; Back Office</span></div>
+        <div class="shortcut-grid" id="sc-grid-2">
+          <button class="sc-card" onclick="navigate('availability')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></div>
+            <div><div class="sc-title">Rates &amp; Quote</div><div class="sc-sub">Live tax quote</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('calendar')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+            <div><div class="sc-title">Future Availability</div><div class="sc-sub">30-day tape chart</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('housekeeping')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M7 12V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5"/></svg></div>
+            <div><div class="sc-title">Housekeeping</div><div class="sc-sub">Tasks &amp; inspection</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('billing')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+            <div><div class="sc-title">Cashier &amp; Folios</div><div class="sc-sub">Charges &amp; receipts</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('reports')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></div>
+            <div><div class="sc-title">Reports</div><div class="sc-sub">ADR, RevPAR, CSV</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('setup')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></div>
+            <div><div class="sc-title">Property Setup</div><div class="sc-sub">Policies &amp; taxes</div></div>
+          </button>
+          <button class="sc-card" onclick="navigate('nightaudit')">
+            <div class="sc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div>
+            <div><div class="sc-title">Night Audit</div><div class="sc-sub">12 AM – 7 AM window</div></div>
+          </button>
+        </div>
+
+        <div class="home-split">
+          <!-- Dark Slate Live KPI Deck -->
+          <div class="hero-deck">
+            <div class="deck-header">
+              <div class="deck-greeting">
+                <div class="eyebrow" id="home-eyebrow">BUSINESS DATE</div>
+                <h1 id="home-greeting">Good afternoon</h1>
+                <p id="home-subtitle">Loading snapshot…</p>
+              </div>
+              <div class="deck-hero-metrics">
+                <div class="occ-ring" id="home-occ-ring" style="--pct:0">
+                  <div class="occ-inner">
+                    <strong id="home-occ-val">0%</strong>
+                    <span>Occupancy</span>
+                  </div>
+                </div>
+                <div class="adr-hero">
+                  <strong id="home-adr-val">$0.00</strong>
+                  <span>Expected ADR</span>
+                </div>
               </div>
             </div>
-            <div class="adr-block">
-              <strong id="home-adr-val">$0.00</strong>
-              <span>Expected ADR</span>
-            </div>
-          </div>
-          <div class="stat-stack">
-            <div class="stat-item" onclick="openTab('frontdesk')">
-              <span class="stat-num" id="st-arr-total">0</span>
-              <span class="stat-lbl">Total Arrivals<br/>Today</span>
-            </div>
-            <div class="stat-item" onclick="openTab('frontdesk')">
-              <span class="stat-num accent" id="st-ci-done">0</span>
-              <span class="stat-lbl">Check-Ins<br/>Completed</span>
-            </div>
-            <div class="stat-item" onclick="openTab('frontdesk')">
-              <span class="stat-num warn" id="st-ci-rem">0</span>
-              <span class="stat-lbl">Check-Ins<br/>Remaining</span>
-            </div>
-          </div>
-          <div class="stat-stack">
-            <div class="stat-item" onclick="openTab('frontdesk')">
-              <span class="stat-num" id="st-dep-total">0</span>
-              <span class="stat-lbl">Total Departures<br/>Today</span>
-            </div>
-            <div class="stat-item" onclick="openTab('housekeeping')">
-              <span class="stat-num warn" id="st-dirty">0</span>
-              <span class="stat-lbl">Vacant / Dirty<br/>Rooms</span>
-            </div>
-            <div class="stat-item" onclick="openTab('calendar')">
-              <span class="stat-num accent" id="st-avail">0</span>
-              <span class="stat-lbl">Total Rooms<br/>Available</span>
-            </div>
-          </div>
-        </div>
 
-        <!-- Bar 1: Live Operational Room Status Distribution -->
-        <div class="bar-section">
-          <div class="bar-label-row">
-            <span><strong>House Status Breakdown</strong> (click any segment to drill in)</span>
-            <span id="bar-total-rooms">0 total rooms</span>
-          </div>
-          <div class="bar-row">
-            <div class="bar-side">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01"/></svg>
+            <div class="kpi-grid-dark">
+              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num blue" id="st-arr-total">0</div><div class="lbl">Total arrivals today</div></div>
+              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num" id="st-dep-total">0</div><div class="lbl">Total departures today</div></div>
+              <div class="dk-kpi" onclick="navigate('calendar')"><div class="num teal" id="st-avail">0</div><div class="lbl">Total rooms available</div></div>
+              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num" id="st-ci-done">0</div><div class="lbl">Check-ins completed</div></div>
+              <div class="dk-kpi" onclick="navigate('frontdesk')"><div class="num amber" id="st-ci-rem">0</div><div class="lbl">Check-ins remaining</div></div>
+              <div class="dk-kpi" onclick="navigate('housekeeping')"><div class="num amber" id="st-dirty">0</div><div class="lbl">Vacant / dirty rooms</div></div>
             </div>
+
+            <div class="bar-head"><strong>House Status</strong><span id="bar-total-rooms">0 total rooms · select a segment to drill in</span></div>
             <div class="stacked-bar" id="house-bar"></div>
-          </div>
-          <div class="bar-legend">
-            <span><i class="dot" style="background:#0077ed"></i>Check-Ins Due</span>
-            <span><i class="dot" style="background:#64748b"></i>Stayovers</span>
-            <span><i class="dot" style="background:#1f8a70"></i>Vacant Ready</span>
-            <span><i class="dot" style="background:#d97706"></i>Dirty / Clean</span>
-            <span><i class="dot" style="background:#dc2626"></i>Out of Order</span>
-          </div>
-        </div>
+            <div class="dot-legend" id="house-legend"></div>
 
-        <!-- Bar 2: Available Rooms by Room Type & Nightly Rate -->
-        <div class="bar-section" style="margin-top:26px">
-          <div class="bar-label-row">
-            <span><strong>Available Inventory by Room Type</strong></span>
-            <span>Live rates for active business date</span>
+            <div class="bar-head"><strong>Available Inventory by Room Type</strong><span id="rt-sub-meta">Live rates</span></div>
+            <div class="rt-cards" id="roomtype-cards"></div>
           </div>
-          <div class="bar-row">
-            <div class="bar-side">
-              <strong id="bar-avail-big">0</strong>
-              <span style="line-height:1.1;color:#94a3b8;font-size:11px">Avail</span>
+
+          <!-- News & Shift Alerts -->
+          <aside class="news-card">
+            <div class="news-head">
+              <h2>News</h2>
+              <span class="muted" style="font-size:11.5px">EASEZ TECH Brief</span>
             </div>
-            <div class="stacked-bar" id="roomtype-bar"></div>
-          </div>
-          <div class="rt-grid" id="roomtype-chips"></div>
+            <div class="news-tabs">
+              <button class="news-tab active" data-ntab="alerts" onclick="switchNewsTab('alerts')">Shift Alerts</button>
+              <button class="news-tab" data-ntab="security" onclick="switchNewsTab('security')">Security</button>
+              <button class="news-tab" data-ntab="feed" onclick="switchNewsTab('feed')">Live Feed</button>
+            </div>
+            <div id="news-alerts"><p class="muted">Loading alerts…</p></div>
+            <div id="news-security" class="hidden">
+              <span class="pill err" style="margin-bottom:8px">IMPORTANT</span>
+              <h3 style="margin:6px 0">Stay Vigilant. Cyber Threats Don't Take a Vacation.</h3>
+              <p class="muted">Never share your password, 6-digit MFA code, or guest payment receipts over phone or email. <strong>EASEZ TECH</strong> never stores raw card numbers in EasezPMS.</p>
+              <div id="sec-mfa-status" style="margin-top:12px"></div>
+            </div>
+            <div id="news-feed" class="hidden"><div id="feed-list"><p class="muted">No recent events.</p></div></div>
+          </aside>
         </div>
-      </div>
+      </section>
 
-      <!-- Right: Engaging Shift Alerts, Security & Live Feed -->
-      <aside class="news-panel">
-        <div class="news-notch">
-          <div class="news-notch-title">News</div>
-          <span class="muted" style="padding-bottom:6px;font-size:11px">EASEZ TECH Brief</span>
-        </div>
-        <div class="news-tabs">
-          <button class="news-tab active" data-ntab="alerts" onclick="switchNewsTab('alerts')">Shift Alerts</button>
-          <button class="news-tab" data-ntab="security" onclick="switchNewsTab('security')">Security</button>
-          <button class="news-tab" data-ntab="feed" onclick="switchNewsTab('feed')">Live Feed</button>
-        </div>
-        <div class="news-body">
-          <div id="news-alerts">
-            <p class="muted">Loading shift brief…</p>
+      <!-- ================= PAGE: 3-STEP CREATE RESERVATION WIZARD ================= -->
+      <section id="page-create-reservation" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group">
+            <button type="button" class="back-btn" onclick="navigate('home')">← Home</button>
+            <h1 id="wiz-title">Create Reservation</h1>
           </div>
-          <div id="news-security" class="hidden">
-            <div><span class="imp-badge">IMPORTANT</span></div>
-            <div class="sec-title">Stay Vigilant. Cyber Threats Don't Take a Vacation.</div>
-            <p class="sec-copy">Protect guest privacy and hotel revenue. Never share your password, 6-digit MFA code, or guest payment receipts over phone or email.</p>
-            <p class="sec-copy"><strong>EASEZ TECH</strong> will <em>never</em> ask for your password or store raw card numbers inside EasezPMS. Report suspicious activity to your property owner immediately.</p>
-            <div id="sec-mfa-status" style="margin-top:12px"></div>
-          </div>
-          <div id="news-feed" class="hidden">
-            <div id="feed-list"><p class="muted">Recent audited actions will appear here.</p></div>
-          </div>
+          <span class="nights-pill" id="wiz-nights-badge">2 Nights</span>
         </div>
-      </aside>
-    </section>
 
-    <!-- ================= INNER WORKSPACE TABS ================= -->
-    <main class="workspace-wrap" id="inner-workspace">
-      <div id="tab-frontdesk" class="card hidden">
-        <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2>Front Desk Operations (FR-030–FR-038)</h2>
+        <div class="wizard-steps">
+          <div class="w-step active" id="ws-1"><span class="w-num">1</span><span>Dates, Nights &amp; Room</span></div>
+          <div class="w-step" id="ws-2"><span class="w-num">2</span><span>Guest Information</span></div>
+          <div class="w-step" id="ws-3"><span class="w-num">3</span><span>Payment &amp; Confirm</span></div>
+        </div>
+
+        <div class="wizard-layout">
+          <div>
+            <!-- Step 1: Dates, Nights, Room Type & Rate -->
+            <div class="card" id="wiz-panel-1">
+              <h2>Step 1 — Select Dates, Nights &amp; Room Type</h2>
+              <div class="row" style="margin-bottom:14px">
+                <div class="field"><label for="wiz-in">Check-in</label><input id="wiz-in" type="date" /></div>
+                <div class="field">
+                  <label>Nights</label>
+                  <div class="nights-stepper">
+                    <button type="button" onclick="adjustWizardNights(-1)">−</button>
+                    <span id="wiz-nights-label">2 nights</span>
+                    <button type="button" onclick="adjustWizardNights(1)">+</button>
+                  </div>
+                </div>
+                <div class="field"><label for="wiz-out">Check-out</label><input id="wiz-out" type="date" /></div>
+                <div class="field" style="min-width:90px"><label for="wiz-adults">Adults</label><input id="wiz-adults" type="number" min="1" max="6" value="2" /></div>
+                <div class="field" style="min-width:90px"><label for="wiz-children">Children</label><input id="wiz-children" type="number" min="0" max="6" value="0" /></div>
+                <div class="field">
+                  <label for="wiz-source">Booking Source</label>
+                  <select id="wiz-source"><option value="direct">Direct</option><option value="phone">Phone</option><option value="walk_in">Walk-In</option></select>
+                </div>
+                <button type="button" class="btn secondary" onclick="refreshWizardAvailability()">Update Rates</button>
+              </div>
+              <div id="wiz-room-list" class="room-pick-grid"><p class="muted">Loading available rooms &amp; rates…</p></div>
+              <div style="display:flex;justify-content:flex-end;margin-top:18px">
+                <button type="button" class="btn lg" id="wiz-next-1" onclick="goWizardStep(2)">Continue to Guest Info →</button>
+              </div>
+            </div>
+
+            <!-- Step 2: Guest Information -->
+            <div class="card hidden" id="wiz-panel-2">
+              <h2>Step 2 — Guest Information</h2>
+              <div class="row" style="margin-bottom:12px">
+                <div class="field" style="flex:1"><label for="wiz-fn">First name *</label><input id="wiz-fn" required placeholder="Elena" /></div>
+                <div class="field" style="flex:1"><label for="wiz-ln">Last name *</label><input id="wiz-ln" required placeholder="Rostova" /></div>
+              </div>
+              <div class="row" style="margin-bottom:12px">
+                <div class="field" style="flex:1"><label for="wiz-email">Email</label><input id="wiz-email" type="email" placeholder="guest@example.com" /></div>
+                <div class="field" style="flex:1"><label for="wiz-phone">Phone</label><input id="wiz-phone" type="tel" placeholder="+1-312-555-0100" /></div>
+              </div>
+              <div class="field" style="margin-bottom:16px">
+                <label for="wiz-notes">Special requests / arrival notes</label>
+                <textarea id="wiz-notes" rows="2" placeholder="High floor, late arrival, extra pillows…"></textarea>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-top:18px">
+                <button type="button" class="btn secondary" onclick="goWizardStep(1)">← Back to Rooms</button>
+                <button type="button" class="btn lg" onclick="goWizardStep(3)">Continue to Payment →</button>
+              </div>
+            </div>
+
+            <!-- Step 3: Payment Option (Card / Cash / Pay Later) -->
+            <div class="card hidden" id="wiz-panel-3">
+              <h2>Step 3 — Payment Option</h2>
+              <p class="muted" style="margin-top:-6px">Choose how the guest is paying. External terminal receipts never store raw card numbers or CVVs (PCI-safe).</p>
+              <div class="pay-options">
+                <div class="pay-card selected" data-pay="card" onclick="selectPayMethod('card')">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1565f5" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                  <strong>Card</strong>
+                  <span>External terminal receipt</span>
+                </div>
+                <div class="pay-card" data-pay="cash" onclick="selectPayMethod('cash')">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+                  <strong>Cash</strong>
+                  <span>Collect at front desk</span>
+                </div>
+                <div class="pay-card" data-pay="hold" onclick="selectPayMethod('hold')">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <strong>Pay Later</strong>
+                  <span>Collect at check-in</span>
+                </div>
+              </div>
+
+              <div id="wiz-pay-details" class="card" style="background:#fafbfd;box-shadow:none">
+                <div class="row">
+                  <div class="field">
+                    <label for="wiz-pay-timing">Collect now?</label>
+                    <select id="wiz-pay-timing" onchange="updateWizardSummary()">
+                      <option value="deposit">Collect deposit now</option>
+                      <option value="full">Collect full total now</option>
+                      <option value="later">Record payment at check-in</option>
+                    </select>
+                  </div>
+                  <div class="field" style="flex:1">
+                    <label for="wiz-pay-ref">Receipt / terminal reference</label>
+                    <input id="wiz-pay-ref" placeholder="TERM-102938" />
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;margin-top:18px">
+                <button type="button" class="btn secondary" onclick="goWizardStep(2)">← Back to Guest Info</button>
+                <button type="button" class="btn lg" id="wiz-submit-btn" onclick="submitBookingWizard()">Confirm &amp; Book Reservation</button>
+              </div>
+            </div>
+
+            <!-- Step 4: Done Confirmation -->
+            <div class="card hidden" id="wiz-panel-done" style="text-align:center;padding:36px 24px">
+              <div style="width:60px;height:60px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;margin:0 auto 14px">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg>
+              </div>
+              <h2 style="font-size:24px;margin-bottom:6px">Reservation Confirmed!</h2>
+              <p class="muted" id="wiz-done-summary"></p>
+              <div style="font-size:26px;font-weight:800;color:var(--blue);margin:14px 0" id="wiz-done-conf"></div>
+              <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px">
+                <a id="wiz-done-print" class="btn-link" target="_blank" href="#">Print Confirmation</a>
+                <button type="button" class="btn secondary" onclick="openBookingWizard('direct')">Book Another</button>
+                <button type="button" class="btn secondary" onclick="navigate('frontdesk')">Go to Front Desk</button>
+                <button type="button" class="btn secondary" onclick="navigate('home')">Back to Home</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sticky Summary Card -->
+          <aside class="card summary-sticky" id="wiz-summary-card">
+            <h2 style="margin-bottom:10px">Booking Summary</h2>
+            <div id="wiz-summary-body" class="muted">Choose dates and a room type to see live pricing.</div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================= DEDICATED INNER PAGES ================= -->
+      <section id="page-frontdesk" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Front Desk Operations</h1></div>
           <button type="button" class="btn secondary" onclick="loadFrontDesk()">Refresh Queues</button>
         </div>
-        <div id="fd-summary" class="grid" style="margin-bottom:14px"></div>
-        <h3>Expected Arrivals</h3>
-        <div id="fd-arrivals" class="table-wrap" style="margin-bottom:14px"></div>
-        <h3>In-House Guests</h3>
-        <div id="fd-inhouse" class="table-wrap" style="margin-bottom:14px"></div>
-        <h3>Expected Departures &amp; Exceptions</h3>
-        <div id="fd-departures" class="table-wrap"></div>
-      </div>
+        <div class="card">
+          <div id="fd-summary" class="grid" style="margin-bottom:16px"></div>
+          <h3>Expected Arrivals</h3><div id="fd-arrivals" class="table-wrap" style="margin-bottom:16px"></div>
+          <h3>In-House Guests</h3><div id="fd-inhouse" class="table-wrap" style="margin-bottom:16px"></div>
+          <h3>Expected Departures &amp; Exceptions</h3><div id="fd-departures" class="table-wrap"></div>
+        </div>
+      </section>
 
-      <div id="tab-housekeeping" class="card hidden">
-        <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2>Housekeeping &amp; Maintenance (FR-039–FR-047)</h2>
+      <section id="page-housekeeping" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Housekeeping &amp; Maintenance</h1></div>
           <span id="sse-badge" class="pill warn">Live updates: connecting</span>
         </div>
-        <div id="hk-summary" class="grid" style="margin-bottom:14px"></div>
-        <h3>Cleaning Tasks</h3>
-        <div id="hk-tasks" class="table-wrap" style="margin-bottom:16px"></div>
-        <h3>Maintenance Issues &amp; Out-of-Order</h3>
-        <div id="hk-maint" class="table-wrap"></div>
-      </div>
-
-      <div id="tab-billing" class="card hidden">
-        <h2>Guest Folios, Payments &amp; Invoices (FR-048–FR-055)</h2>
-        <div class="row" style="margin-bottom:14px">
-          <div class="field" style="min-width:260px"><label for="folio-res-select">Select reservation</label><select id="folio-res-select"></select></div>
-          <button type="button" class="btn" onclick="loadSelectedFolio()">Open Folio</button>
-          <button type="button" class="btn secondary" onclick="issueFolioInvoice()">Issue Printable Invoice</button>
+        <div class="card">
+          <div id="hk-summary" class="grid" style="margin-bottom:16px"></div>
+          <h3>Cleaning Tasks</h3><div id="hk-tasks" class="table-wrap" style="margin-bottom:16px"></div>
+          <h3>Maintenance Issues &amp; Out-of-Order</h3><div id="hk-maint" class="table-wrap"></div>
         </div>
-        <div id="folio-content"><p class="muted">Select a reservation to view its immutable ledger.</p></div>
-      </div>
+      </section>
 
-      <div id="tab-nightaudit" class="card hidden">
-        <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2>Night Audit &amp; Business-Date Close (FR-057–FR-061, FR-066)</h2>
+      <section id="page-billing" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Cashier &amp; Guest Folios</h1></div>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:14px">
+            <div class="field" style="min-width:280px"><label for="folio-res-select">Select reservation</label><select id="folio-res-select"></select></div>
+            <button type="button" class="btn" onclick="loadSelectedFolio()">Open Folio</button>
+            <button type="button" class="btn secondary" onclick="issueFolioInvoice()">Issue Printable Invoice</button>
+          </div>
+          <div id="folio-content"><p class="muted">Select a reservation to view its immutable ledger.</p></div>
+        </div>
+      </section>
+
+      <section id="page-nightaudit" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Night Audit &amp; Business-Date Close</h1></div>
           <div class="row">
             <button type="button" class="btn secondary" onclick="loadNightAudit()">Refresh Preview</button>
-            <button type="button" class="btn" onclick="runNightAuditClose()">Close Business Date</button>
+            <button type="button" class="btn" id="na-close-btn" onclick="runNightAuditClose()">Close Business Date</button>
           </div>
         </div>
-        <div id="na-content"></div>
-      </div>
+        <div id="na-window-banner" class="banner warn hidden"></div>
+        <div class="card"><div id="na-content"></div></div>
+      </section>
 
-      <div id="tab-reports" class="card hidden">
-        <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2>Dashboard &amp; Financial Reports (FR-062–FR-065)</h2>
+      <section id="page-reports" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Reports &amp; KPIs</h1></div>
           <div class="row">
             <input id="rep-start" type="date" value="2026-12-01" />
             <input id="rep-end" type="date" value="2026-12-31" />
@@ -795,140 +863,126 @@
             <a id="rep-csv-link" class="btn-link" href="/api/v1/reports/export.csv?startDate=2026-12-01&endDate=2026-12-31">Export CSV</a>
           </div>
         </div>
-        <div id="rep-content"></div>
-      </div>
+        <div class="card"><div id="rep-content"></div></div>
+      </section>
 
-      <div id="tab-calendar" class="card hidden">
-        <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2>30-Day Room Availability Calendar (FR-015)</h2>
+      <section id="page-calendar" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>30-Day Future Availability</h1></div>
           <div class="row">
-            <select id="cal-type-filter" aria-label="Filter by room type"><option value="">All room types</option></select>
+            <select id="cal-type-filter"><option value="">All room types</option></select>
             <input id="cal-start" type="date" value="2026-12-20" />
             <button type="button" class="btn" onclick="loadCalendar()">Refresh</button>
           </div>
         </div>
-        <div id="cal-summary" class="grid" style="margin-bottom:12px"></div>
-        <div id="cal-grid" class="cal-wrap"><p class="muted" style="padding:12px">Loading calendar...</p></div>
-      </div>
+        <div class="card">
+          <div id="cal-summary" class="grid" style="margin-bottom:14px"></div>
+          <div id="cal-grid" class="cal-wrap"></div>
+        </div>
+      </section>
 
-      <div id="tab-reservations" class="card hidden">
-        <h2>Reservations &amp; Bookings (FR-020–FR-029)</h2>
-        <form id="res-create-form" class="card" style="background:#fafbfd; margin-bottom:16px">
-          <div class="muted" style="margin-bottom:8px"><strong>New Reservation / Walk-In</strong></div>
-          <div class="row">
-            <div class="field"><label for="res-fn">First name</label><input id="res-fn" required /></div>
-            <div class="field"><label for="res-ln">Last name</label><input id="res-ln" required /></div>
-            <div class="field"><label for="res-email">Email</label><input id="res-email" type="email" /></div>
-            <div class="field"><label for="res-phone">Phone</label><input id="res-phone" /></div>
-            <div class="field"><label for="res-rt">Room type</label><select id="res-rt" required></select></div>
-            <div class="field"><label for="res-in">Check-in</label><input id="res-in" type="date" value="2026-12-20" required /></div>
-            <div class="field"><label for="res-out">Check-out</label><input id="res-out" type="date" value="2026-12-22" required /></div>
-            <div class="field" style="min-width:80px"><label for="res-adults">Adults</label><input id="res-adults" type="number" min="1" max="6" value="2" required /></div>
-            <div class="field"><label for="res-source">Source</label><select id="res-source"><option value="direct">Direct</option><option value="phone">Phone</option><option value="walk_in">Walk-in</option></select></div>
-            <button type="submit" class="btn">Create Booking</button>
+      <section id="page-reservations" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Find Reservation</h1></div>
+          <button type="button" class="btn" onclick="openBookingWizard('direct')">+ Create Reservation</button>
+        </div>
+        <div class="card">
+          <form id="res-search-form" class="row" style="margin-bottom:14px">
+            <div class="field" style="min-width:260px"><label for="res-q">Search guest, conf #, room</label><input id="res-q" placeholder="HA-2026-1001 or Rostova" /></div>
+            <div class="field"><label for="res-status">Status</label><select id="res-status"><option value="">All</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="checked_out">Checked out</option><option value="cancelled">Cancelled</option><option value="no_show">No-show</option></select></div>
+            <button type="submit" class="btn secondary">Search</button>
+          </form>
+          <div id="res-table" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <section id="page-guests" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Find Guest</h1></div>
+        </div>
+        <div class="card">
+          <form id="guest-search-form" class="row" style="margin-bottom:14px">
+            <div class="field" style="min-width:260px"><label for="guest-q">Search guests</label><input id="guest-q" placeholder="Name, email, or phone" /></div>
+            <button type="submit" class="btn secondary">Search</button>
+          </form>
+          <div id="guests-table" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <section id="page-availability" class="hidden">
+        <div class="page-header">
+          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Rates &amp; Quote Calculator</h1></div>
+        </div>
+        <div class="card">
+          <form id="avail-form" class="row" style="margin-bottom:14px">
+            <div class="field"><label for="av-in">Check-in</label><input id="av-in" type="date" value="2026-12-23" required /></div>
+            <div class="field"><label for="av-out">Check-out</label><input id="av-out" type="date" value="2026-12-26" required /></div>
+            <div class="field" style="min-width:90px"><label for="av-adults">Adults</label><input id="av-adults" type="number" min="1" max="6" value="2" /></div>
+            <div class="field" style="min-width:90px"><label for="av-children">Children</label><input id="av-children" type="number" min="0" max="6" value="0" /></div>
+            <button type="submit" class="btn">Check Rates</button>
+          </form>
+          <div id="avail-results" class="table-wrap"><p class="muted">Run a search to inspect live sellable capacity, taxes, and deposits.</p></div>
+        </div>
+      </section>
+
+      <section id="page-rooms" class="hidden">
+        <div class="page-header"><div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Rooms &amp; Readiness</h1></div></div>
+        <div class="card"><div id="rooms-summary" class="grid" style="margin-bottom:14px"></div><div id="rooms-table" class="table-wrap"></div></div>
+      </section>
+
+      <section id="page-rates" class="hidden">
+        <div class="page-header"><div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Rate Plans</h1></div></div>
+        <div class="card"><div id="rates-table" class="table-wrap"></div></div>
+      </section>
+
+      <section id="page-setup" class="hidden">
+        <div class="page-header"><div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1>Property Setup &amp; Management</h1></div></div>
+        <div class="card">
+          <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+            <button type="button" class="btn secondary" onclick="navigate('rooms')">Rooms</button>
+            <button type="button" class="btn secondary" onclick="navigate('rates')">Rate Plans</button>
+            <button type="button" class="btn secondary" onclick="navigate('staff')">Staff &amp; RBAC</button>
+            <button type="button" class="btn secondary" onclick="navigate('audit')">Audit Log</button>
           </div>
-        </form>
-        <form id="res-search-form" class="row" style="margin-bottom:12px">
-          <div class="field" style="min-width:240px"><label for="res-q">Search guest, conf #, room</label><input id="res-q" placeholder="HA-2026-1001 or Rostova" /></div>
-          <div class="field"><label for="res-status">Status</label><select id="res-status"><option value="">All</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="cancelled">Cancelled</option><option value="no_show">No-show</option></select></div>
-          <button type="submit" class="btn secondary">Search</button>
-        </form>
-        <div id="res-table" class="table-wrap"></div>
-      </div>
-
-      <div id="tab-guests" class="card hidden">
-        <h2>Guest Profiles &amp; Duplicate Detection (FR-026–FR-028)</h2>
-        <form id="guest-search-form" class="row" style="margin-bottom:12px">
-          <div class="field" style="min-width:240px"><label for="guest-q">Search guests</label><input id="guest-q" placeholder="Name, email, or phone" /></div>
-          <button type="submit" class="btn secondary">Search</button>
-        </form>
-        <div id="guests-table" class="table-wrap"></div>
-      </div>
-
-      <div id="tab-availability" class="card hidden">
-        <h2>Availability Search &amp; Rate Quote (FR-012, FR-016)</h2>
-        <form id="avail-form" class="row" style="margin-bottom:14px">
-          <div class="field"><label for="av-in">Check-in</label><input id="av-in" type="date" value="2026-12-23" required /></div>
-          <div class="field"><label for="av-out">Check-out</label><input id="av-out" type="date" value="2026-12-26" required /></div>
-          <div class="field" style="min-width:90px"><label for="av-adults">Adults</label><input id="av-adults" type="number" min="1" max="6" value="2" required /></div>
-          <div class="field" style="min-width:90px"><label for="av-children">Children</label><input id="av-children" type="number" min="0" max="6" value="0" /></div>
-          <button type="submit" class="btn">Search</button>
-        </form>
-        <div id="avail-results" class="table-wrap"><p class="muted">Run a search to inspect live sellable capacity, peak rate overrides, taxes, and deposits.</p></div>
-      </div>
-
-      <div id="tab-rooms" class="card hidden">
-        <div class="row" style="justify-content:space-between; margin-bottom:10px">
-          <h2>Rooms &amp; Readiness Status (FR-039)</h2>
-          <span class="muted">Occupancy · Cleanliness · Operational</span>
+          <div id="setup-content"></div>
         </div>
-        <div id="rooms-summary" class="grid" style="margin-bottom:14px"></div>
-        <div id="rooms-table" class="table-wrap"></div>
-      </div>
+      </section>
 
-      <div id="tab-rates" class="card hidden">
-        <h2>Rate Plans &amp; Date Overrides (FR-011)</h2>
-        <div id="rates-table" class="table-wrap"></div>
-      </div>
+      <section id="page-staff" class="hidden">
+        <div class="page-header"><div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('setup')">← Manage</button><h1>Staff &amp; Role Management</h1></div></div>
+        <div class="card"><div id="staff-content" class="table-wrap"></div></div>
+      </section>
 
-      <div id="tab-setup" class="card hidden">
-        <h2>Property Setup, Staff &amp; Audit Trail</h2>
-        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap">
-          <button type="button" class="btn secondary" onclick="openTab('rooms')">Rooms</button>
-          <button type="button" class="btn secondary" onclick="openTab('rates')">Rate Plans</button>
-          <button type="button" class="btn secondary" onclick="openTab('staff')">Staff &amp; RBAC</button>
-          <button type="button" class="btn secondary" onclick="openTab('audit')">Audit Log</button>
-        </div>
-        <div id="setup-content"></div>
-      </div>
-
-      <div id="tab-staff" class="card hidden">
-        <h2>Staff &amp; Role Management (FR-003, FR-004)</h2>
-        <div id="staff-content" class="table-wrap"></div>
-      </div>
-
-      <div id="tab-audit" class="card hidden">
-        <h2>Immutable Audit Trail (NFR-013)</h2>
-        <div id="audit-content" class="table-wrap"></div>
-      </div>
+      <section id="page-audit" class="hidden">
+        <div class="page-header"><div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('setup')">← Manage</button><h1>Immutable Audit Trail</h1></div></div>
+        <div class="card"><div id="audit-content" class="table-wrap"></div></div>
+      </section>
     </main>
-
-    <!-- Floating Help / Concierge Button -->
-    <button type="button" class="fab-help" onclick="toggleHelp()" aria-label="Open EasezPMS help">
-      <span id="fab-count" class="fab-badge">0</span>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <span>HELP</span>
-    </button>
-    <div id="help-popover" class="help-popover hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <strong>EASEZ TECH Support</strong>
-        <button type="button" class="btn secondary" style="padding:2px 7px;font-size:11px" onclick="toggleHelp()">Close</button>
-      </div>
-      <p class="muted" style="margin:0 0 8px">Active role: <code id="help-role">-</code></p>
-      <div style="display:flex;flex-direction:column;gap:5px">
-        <div>• Press <strong>Search bar</strong> in header to jump straight to any guest, room #, or conf #.</div>
-        <div>• Click any <strong>blue action tile</strong> for 1-tap workflows.</div>
-        <div>• Click any <strong>room-type chip</strong> on the Home deck to book that type immediately.</div>
-        <div>• Live updates auto-refresh Housekeeping &amp; Home snapshots across devices.</div>
-      </div>
-    </div>
   </div>
 
   <script>
-    const state = { session: null };
+    const state = { session: null, currentPage: 'home' };
+    const wiz = {
+      step: 1,
+      checkIn: '2026-12-20',
+      checkOut: '2026-12-22',
+      nights: 2,
+      results: [],
+      selectedRoomTypeId: null,
+      payMethod: 'card',
+    };
     let sseSource = null;
 
-    function fmtMoney(minorStr, currency) {
-      return `${(Number(minorStr) / 100).toFixed(2)} ${currency}`;
-    }
-    function fmtPriceShort(minorStr) {
-      return `$${(Number(minorStr) / 100).toFixed(2)}`;
-    }
+    function fmtMoney(minorStr, currency) { return `${(Number(minorStr) / 100).toFixed(2)} ${currency}`; }
+    function fmtPrice(minorStr) { return `$${(Number(minorStr) / 100).toFixed(2)}`; }
+    function addDaysIso(iso, n) { const d = new Date(`${iso}T00:00:00.000Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+    function diffNights(a, b) { const ms = new Date(`${b}T00:00:00.000Z`) - new Date(`${a}T00:00:00.000Z`); return Math.max(Math.round(ms / 86400000), 0); }
+
     function greetingForNow(fullName) {
       const first = (fullName || 'Operator').split(' ')[0];
       const h = new Date().getHours();
-      const tod = h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
-      return `Good ${tod},<br/>${first}!`;
+      const tod = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+      return `Good ${tod}, ${first}`;
     }
     function flash(msg, kind = 'ok') {
       const el = document.getElementById('flash');
@@ -938,10 +992,7 @@
       flash._t = setTimeout(() => el.classList.add('hidden'), 4200);
     }
     async function api(url, opts = {}) {
-      const res = await fetch(url, {
-        ...opts,
-        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-      });
+      const res = await fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message || `Request failed (${res.status})`);
       return data;
@@ -951,164 +1002,352 @@
       document.getElementById('login-password').value = 'EasezDemo!2026';
       document.getElementById('login-email').focus();
     }
-    function toggleHelp() {
-      document.getElementById('help-popover').classList.toggle('hidden');
+    function toggleCompactShortcuts() {
+      const c1 = document.getElementById('sc-grid-1').classList.toggle('compact');
+      document.getElementById('sc-grid-2').classList.toggle('compact', c1);
+      flash(c1 ? 'Compact shortcuts enabled.' : 'Detailed shortcuts enabled.');
     }
-    function toggleCompactTiles() {
-      const grid = document.getElementById('tile-grid');
-      const compact = grid.classList.toggle('compact');
-      try { localStorage.setItem('easez_compact_tiles', compact ? '1' : '0'); } catch {}
-      flash(compact ? 'Switched action bar to compact mode.' : 'Switched action bar to detailed mode.');
-    }
-    try {
-      if (localStorage.getItem('easez_compact_tiles') === '1') {
-        document.getElementById('tile-grid')?.classList.add('compact');
-      }
-    } catch {}
     function switchNewsTab(which) {
       document.querySelectorAll('.news-tab').forEach((b) => b.classList.toggle('active', b.dataset.ntab === which));
-      ['alerts', 'security', 'feed'].forEach((k) => {
-        document.getElementById(`news-${k}`).classList.toggle('hidden', k !== which);
-      });
+      ['alerts', 'security', 'feed'].forEach((k) => document.getElementById(`news-${k}`).classList.toggle('hidden', k !== which));
     }
 
     function renderHeader() {
       const s = state.session;
-      const loginView = document.getElementById('view-login');
-      const appView = document.getElementById('view-app');
-      if (!s) {
-        loginView.classList.remove('hidden');
-        appView.classList.add('hidden');
-        return;
-      }
-      loginView.classList.add('hidden');
-      appView.classList.remove('hidden');
-
+      document.getElementById('view-login').classList.toggle('hidden', Boolean(s));
+      document.getElementById('view-app').classList.toggle('hidden', !s);
+      if (!s) return;
       document.getElementById('hdr-user').textContent = s.user.fullName;
       document.getElementById('hdr-bdate').textContent = s.activeProperty.currentBusinessDate;
-      document.getElementById('substrip-prop').textContent =
-        `${s.activeProperty.name} · ${s.activeProperty.timezone} · ${s.activeProperty.currencyCode} · Role: ${s.role}`;
-      document.getElementById('help-role').textContent = s.role;
+      document.getElementById('substrip-prop').innerHTML =
+        `${s.activeProperty.name} · ${s.activeProperty.timezone} · ${s.activeProperty.currencyCode} · Role: <strong style="color:#1565f5">${s.role}</strong>`;
       document.getElementById('sec-mfa-status').innerHTML = s.user.mfaEnabled
         ? '<span class="pill ok">MFA Enabled on your account</span>'
-        : '<span class="pill warn">MFA Recommended — contact Owner to enable</span>';
-
+        : '<span class="pill warn">MFA Recommended for staff accounts</span>';
       const sel = document.getElementById('property-select');
-      sel.innerHTML = '';
-      for (const p of s.availableProperties) {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = p.name;
-        if (p.id === s.activeProperty.id) opt.selected = true;
-        sel.appendChild(opt);
-      }
+      sel.innerHTML = s.availableProperties.map((p) => `<option value="${p.id}" ${p.id === s.activeProperty.id ? 'selected' : ''}>${p.name}</option>`).join('');
     }
 
-    async function openTab(tab) {
-      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === tab));
-      document.getElementById('tab-home').classList.toggle('hidden', tab !== 'home');
-      document.querySelectorAll('#inner-workspace > div[id^="tab-"]').forEach((p) => {
-        p.classList.toggle('hidden', p.id !== `tab-${tab}`);
+    async function navigate(page) {
+      state.currentPage = page;
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === page));
+      document.querySelectorAll('.page-shell > section[id^="page-"]').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `page-${page}`);
       });
+      window.scrollTo({ top: 0, behavior: 'instant' });
       try {
-        if (tab === 'home') await loadHome();
-        if (tab === 'frontdesk') await loadFrontDesk();
-        if (tab === 'housekeeping') await loadHousekeeping();
-        if (tab === 'billing') await loadBillingTab();
-        if (tab === 'nightaudit') await loadNightAudit();
-        if (tab === 'reports') await loadReports();
-        if (tab === 'calendar') await loadCalendar();
-        if (tab === 'reservations') await loadReservations();
-        if (tab === 'guests') await loadGuests();
-        if (tab === 'rooms') await loadRooms();
-        if (tab === 'rates') await loadRates();
-        if (tab === 'setup') await loadSetup();
-        if (tab === 'staff') await loadStaff();
-        if (tab === 'audit') await loadAudit();
+        if (page === 'home') await loadHome();
+        if (page === 'frontdesk') await loadFrontDesk();
+        if (page === 'housekeeping') await loadHousekeeping();
+        if (page === 'billing') await loadBillingTab();
+        if (page === 'nightaudit') await loadNightAudit();
+        if (page === 'reports') await loadReports();
+        if (page === 'calendar') await loadCalendar();
+        if (page === 'reservations') await loadReservations();
+        if (page === 'guests') await loadGuests();
+        if (page === 'rooms') await loadRooms();
+        if (page === 'rates') await loadRates();
+        if (page === 'setup') await loadSetup();
+        if (page === 'staff') await loadStaff();
+        if (page === 'audit') await loadAudit();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    /* ---------------- 3-STEP CREATE RESERVATION WIZARD ---------------- */
+    async function openBookingWizard(source = 'direct', preselectRoomTypeId = null) {
+      const bDate = state.session.activeProperty.currentBusinessDate;
+      wiz.step = 1;
+      wiz.checkIn = bDate;
+      wiz.checkOut = addDaysIso(bDate, source === 'walk_in' ? 1 : 2);
+      wiz.nights = diffNights(wiz.checkIn, wiz.checkOut);
+      wiz.selectedRoomTypeId = preselectRoomTypeId;
+      wiz.payMethod = 'card';
+
+      document.getElementById('wiz-title').textContent = source === 'walk_in' ? 'Walk-In Check-In / Booking' : 'Create Reservation';
+      document.getElementById('wiz-in').value = wiz.checkIn;
+      document.getElementById('wiz-out').value = wiz.checkOut;
+      document.getElementById('wiz-source').value = source;
+      document.getElementById('wiz-fn').value = '';
+      document.getElementById('wiz-ln').value = '';
+      document.getElementById('wiz-email').value = '';
+      document.getElementById('wiz-phone').value = '';
+      document.getElementById('wiz-notes').value = '';
+      document.getElementById('wiz-pay-ref').value = '';
+      document.getElementById('wiz-pay-timing').value = 'deposit';
+      document.getElementById('wiz-summary-card').classList.remove('hidden');
+
+      selectPayMethod('card');
+      syncWizardNightsLabel();
+      await navigate('create-reservation');
+      goWizardStep(1);
+      await refreshWizardAvailability();
+    }
+
+    function syncWizardNightsLabel() {
+      const ci = document.getElementById('wiz-in').value;
+      const co = document.getElementById('wiz-out').value;
+      const n = diffNights(ci, co);
+      wiz.checkIn = ci;
+      wiz.checkOut = co;
+      wiz.nights = n;
+      const txt = `${n} ${n === 1 ? 'Night' : 'Nights'}`;
+      document.getElementById('wiz-nights-label').textContent = txt.toLowerCase();
+      document.getElementById('wiz-nights-badge').textContent = txt;
+    }
+
+    function adjustWizardNights(delta) {
+      const next = Math.max(1, wiz.nights + delta);
+      const ci = document.getElementById('wiz-in').value || state.session.activeProperty.currentBusinessDate;
+      document.getElementById('wiz-out').value = addDaysIso(ci, next);
+      syncWizardNightsLabel();
+      refreshWizardAvailability();
+    }
+
+    async function refreshWizardAvailability() {
+      syncWizardNightsLabel();
+      if (wiz.nights < 1) {
+        document.getElementById('wiz-room-list').innerHTML = '<p class="muted" style="color:#b91c1c">Check-out date must be after check-in date.</p>';
+        return;
+      }
+      const adults = document.getElementById('wiz-adults').value || '2';
+      const children = document.getElementById('wiz-children').value || '0';
+      const data = await api(`/api/v1/availability?${new URLSearchParams({ checkIn: wiz.checkIn, checkOut: wiz.checkOut, adults, children })}`);
+      wiz.results = data.results;
+      const cur = data.currencyCode;
+
+      if (!wiz.selectedRoomTypeId || !wiz.results.some((r) => r.roomTypeId === wiz.selectedRoomTypeId && r.availableCount > 0)) {
+        wiz.selectedRoomTypeId = wiz.results.find((r) => r.availableCount > 0)?.roomTypeId ?? null;
+      }
+
+      document.getElementById('wiz-room-list').innerHTML = wiz.results.length
+        ? wiz.results.map((r) => {
+            const sel = r.roomTypeId === wiz.selectedRoomTypeId;
+            const unavail = r.availableCount <= 0;
+            const peakCount = r.quote.nights.filter((n) => n.source === 'override').length;
+            return `<div class="room-pick ${sel ? 'selected' : ''} ${unavail ? 'unavailable' : ''}" onclick="${unavail ? '' : `selectWizardRoom('${r.roomTypeId}')`}">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                  <strong style="font-size:16px">${r.name}</strong>
+                  <span class="pill ${unavail ? 'err' : 'ok'}">${unavail ? 'Sold Out' : `${r.availableCount} left`}</span>
+                  ${peakCount ? `<span class="pill warn">${peakCount} peak night${peakCount > 1 ? 's' : ''}</span>` : ''}
+                </div>
+                <div class="muted">Max ${r.maxOccupancy} guests · ${r.quote.ratePlanName}</div>
+                <div class="muted" style="font-size:11.5px;margin-top:4px">${r.quote.nights.map((n) => `${n.stayDate.slice(5)}: ${fmtPrice(n.rateMinor)}`).join(' · ')}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:21px;font-weight:800;color:var(--ink)">${fmtPrice(r.quote.estimatedTotalMinor)}</div>
+                <div class="muted" style="font-size:11.5px">${wiz.nights} ${wiz.nights === 1 ? 'night' : 'nights'} incl. tax</div>
+                <div class="muted" style="font-size:11px">Sub ${fmtPrice(r.quote.subtotalMinor)} + Tax ${fmtPrice(r.quote.taxTotalMinor)}</div>
+              </div>
+            </div>`;
+          }).join('')
+        : '<p class="muted">No room types match that guest count.</p>';
+      updateWizardSummary();
+    }
+
+    function selectWizardRoom(rtId) {
+      wiz.selectedRoomTypeId = rtId;
+      document.querySelectorAll('#wiz-room-list .room-pick').forEach((el, idx) => {
+        el.classList.toggle('selected', wiz.results[idx]?.roomTypeId === rtId);
+      });
+      updateWizardSummary();
+    }
+
+    function selectPayMethod(method) {
+      wiz.payMethod = method;
+      document.querySelectorAll('.pay-card').forEach((c) => c.classList.toggle('selected', c.dataset.pay === method));
+      const det = document.getElementById('wiz-pay-details');
+      det.classList.toggle('hidden', method === 'hold');
+      if (method === 'hold') document.getElementById('wiz-pay-timing').value = 'later';
+      else if (document.getElementById('wiz-pay-timing').value === 'later') document.getElementById('wiz-pay-timing').value = 'deposit';
+      updateWizardSummary();
+    }
+
+    function goWizardStep(step) {
+      if (step === 2 && !wiz.selectedRoomTypeId) {
+        return flash('Select an available room type first.', 'err');
+      }
+      if (step === 3) {
+        if (!document.getElementById('wiz-fn').value.trim() || !document.getElementById('wiz-ln').value.trim()) {
+          return flash('Enter guest first and last name to continue.', 'err');
+        }
+      }
+      wiz.step = step;
+      [1, 2, 3].forEach((n) => {
+        const el = document.getElementById(`ws-${n}`);
+        el.classList.toggle('active', n === step);
+        el.classList.toggle('done', n < step);
+        document.getElementById(`wiz-panel-${n}`).classList.toggle('hidden', n !== step);
+      });
+      document.getElementById('wiz-panel-done').classList.add('hidden');
+      updateWizardSummary();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateWizardSummary() {
+      const picked = wiz.results.find((r) => r.roomTypeId === wiz.selectedRoomTypeId);
+      const body = document.getElementById('wiz-summary-body');
+      if (!picked) {
+        body.innerHTML = 'Choose dates and an available room type to see live pricing.';
+        return;
+      }
+      const q = picked.quote;
+      const cur = q.currencyCode;
+      const payLabel = wiz.payMethod === 'card' ? 'Card (External Terminal)' : wiz.payMethod === 'cash' ? 'Cash' : 'Pay Later at Check-In';
+      const timing = document.getElementById('wiz-pay-timing').value;
+      const collectNow = wiz.payMethod === 'hold' || timing === 'later' ? '0' : timing === 'full' ? q.estimatedTotalMinor : q.depositRequiredMinor;
+
+      body.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink)">
+          <div style="display:flex;justify-content:space-between"><span class="muted">Stay</span><strong>${wiz.checkIn} → ${wiz.checkOut}</strong></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Duration</span><span class="pill ok">${wiz.nights} ${wiz.nights === 1 ? 'night' : 'nights'}</span></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Room Type</span><strong>${picked.name}</strong></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Guests</span><span>${document.getElementById('wiz-adults').value} adult(s), ${document.getElementById('wiz-children').value} child</span></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:4px 0">
+          <div style="display:flex;justify-content:space-between"><span class="muted">Room Subtotal</span><span>${fmtMoney(q.subtotalMinor, cur)}</span></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Taxes &amp; Fees</span><span>${fmtMoney(q.taxTotalMinor, cur)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:17px"><strong>Est. Total</strong><strong>${fmtMoney(q.estimatedTotalMinor, cur)}</strong></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:4px 0">
+          <div style="display:flex;justify-content:space-between"><span class="muted">Payment</span><strong>${payLabel}</strong></div>
+          <div style="display:flex;justify-content:space-between"><span class="muted">Due Now</span><strong style="color:var(--blue)">${fmtMoney(collectNow, cur)}</strong></div>
+        </div>
+      `;
+    }
+
+    async function submitBookingWizard() {
+      const btn = document.getElementById('wiz-submit-btn');
+      btn.disabled = true;
+      try {
+        const picked = wiz.results.find((r) => r.roomTypeId === wiz.selectedRoomTypeId);
+        if (!picked) throw new Error('Please choose a room type.');
+
+        const created = await api('/api/v1/reservations', {
+          method: 'POST',
+          body: JSON.stringify({
+            guest: {
+              firstName: document.getElementById('wiz-fn').value.trim(),
+              lastName: document.getElementById('wiz-ln').value.trim(),
+              email: document.getElementById('wiz-email').value.trim() || null,
+              phone: document.getElementById('wiz-phone').value.trim() || null,
+            },
+            roomTypeId: picked.roomTypeId,
+            checkInDate: wiz.checkIn,
+            checkOutDate: wiz.checkOut,
+            adults: Number(document.getElementById('wiz-adults').value),
+            children: Number(document.getElementById('wiz-children').value),
+            bookingSource: document.getElementById('wiz-source').value,
+            specialRequests: document.getElementById('wiz-notes').value.trim() || undefined,
+            sendEmailConfirmation: true,
+          }),
+        });
+
+        const timing = document.getElementById('wiz-pay-timing').value;
+        let paymentNote = 'Payment scheduled at check-in.';
+        if (wiz.payMethod !== 'hold' && timing !== 'later') {
+          const amountMinor = Number(timing === 'full' ? picked.quote.estimatedTotalMinor : picked.quote.depositRequiredMinor);
+          if (amountMinor > 0) {
+            const ref = document.getElementById('wiz-pay-ref').value.trim() || `${wiz.payMethod.toUpperCase()}-${Date.now().toString().slice(-6)}`;
+            await api(`/api/v1/folios/${created.reservation.id}/payments`, {
+              method: 'POST',
+              body: JSON.stringify({
+                method: wiz.payMethod === 'card' ? 'external_card_terminal' : 'cash',
+                amountMinor,
+                referenceNumber: ref,
+              }),
+            });
+            paymentNote = `Recorded ${wiz.payMethod.toUpperCase()} payment of ${fmtPrice(String(amountMinor))} (Ref: ${ref}).`;
+          }
+        }
+
+        [1, 2, 3].forEach((n) => {
+          document.getElementById(`wiz-panel-${n}`).classList.add('hidden');
+          document.getElementById(`ws-${n}`).classList.remove('active');
+          document.getElementById(`ws-${n}`).classList.add('done');
+        });
+        document.getElementById('wiz-panel-done').classList.remove('hidden');
+        document.getElementById('wiz-summary-card').classList.add('hidden');
+        document.getElementById('wiz-done-conf').textContent = created.reservation.confirmationNumber;
+        document.getElementById('wiz-done-summary').textContent =
+          `${created.reservation.guestName} · ${picked.name} · ${wiz.checkIn} → ${wiz.checkOut} (${wiz.nights} ${wiz.nights === 1 ? 'night' : 'nights'}). ${paymentNote}`;
+        document.getElementById('wiz-done-print').href = `/reservations/${created.reservation.id}/confirmation`;
+        flash(`Booked ${created.reservation.confirmationNumber}!`);
       } catch (e) {
         flash(e.message, 'err');
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    async function openCreateBooking(source) {
-      await openTab('reservations');
-      document.getElementById('res-source').value = source;
-      document.getElementById('res-in').value = state.session.activeProperty.currentBusinessDate;
-      document.getElementById('res-fn').focus();
-    }
+    document.getElementById('wiz-in').addEventListener('change', () => {
+      const ci = document.getElementById('wiz-in').value;
+      if (document.getElementById('wiz-out').value <= ci) {
+        document.getElementById('wiz-out').value = addDaysIso(ci, Math.max(wiz.nights, 1));
+      }
+      refreshWizardAvailability();
+    });
+    document.getElementById('wiz-out').addEventListener('change', refreshWizardAvailability);
 
+    /* ---------------- HOME SNAPSHOT ---------------- */
     async function loadHome() {
       const snap = await api('/api/v1/home-snapshot');
       const k = snap.kpis;
-
-      document.getElementById('home-greeting').innerHTML = greetingForNow(state.session.user.fullName);
-      document.getElementById('home-subtitle').textContent =
-        `${snap.property.name} · Business Date ${snap.property.businessDate}`;
+      document.getElementById('home-eyebrow').textContent = `BUSINESS DATE ${snap.property.businessDate}`;
+      document.getElementById('home-greeting').textContent = greetingForNow(state.session.user.fullName);
+      document.getElementById('home-subtitle').textContent = `${snap.property.name} · ${k.inHouse} of ${k.totalRooms} rooms occupied`;
       document.getElementById('home-occ-ring').style.setProperty('--pct', String(k.occupancyPercent));
       document.getElementById('home-occ-val').textContent = `${k.occupancyPercent}%`;
-      document.getElementById('home-adr-val').textContent = fmtPriceShort(k.expectedAdrMinor);
+      document.getElementById('home-adr-val').textContent = fmtPrice(k.expectedAdrMinor);
 
       document.getElementById('st-arr-total').textContent = k.arrivalsTotal;
+      document.getElementById('st-dep-total').textContent = k.departuresTotal;
+      document.getElementById('st-avail').textContent = k.totalAvailable;
       document.getElementById('st-ci-done').textContent = k.checkInsCompleted;
       document.getElementById('st-ci-rem').textContent = k.checkInsRemaining;
-      document.getElementById('st-dep-total').textContent = k.departuresTotal;
       document.getElementById('st-dirty').textContent = k.vacantDirty;
-      document.getElementById('st-avail').textContent = k.totalAvailable;
-      document.getElementById('bar-total-rooms').textContent = `${k.totalRooms} total rooms`;
-      document.getElementById('bar-avail-big').textContent = k.totalAvailable;
+      document.getElementById('bar-total-rooms').textContent = `${k.totalRooms} total rooms · select a segment to drill in`;
+      document.getElementById('rt-sub-meta').textContent = `${k.totalAvailable} of ${k.totalRooms} available · live rates for ${snap.property.businessDate}`;
 
-      // Bar 1: House Status Breakdown
-      const segs = [
-        { label: 'Check-Ins Due', count: k.checkInsRemaining, cls: 's-ci', tab: 'frontdesk' },
-        { label: 'Stayovers', count: k.stayovers, cls: 's-stay', tab: 'frontdesk' },
-        { label: 'Vacant Ready', count: k.vacantReady, cls: 's-vac', tab: 'rooms' },
-        { label: 'Dirty / Needs Insp.', count: k.vacantDirty + k.awaitingInspection, cls: 's-dirty', tab: 'housekeeping' },
-        { label: 'Out of Order', count: k.outOfOrder, cls: 's-ooo', tab: 'housekeeping' },
-      ].filter((s) => s.count > 0);
-      document.getElementById('house-bar').innerHTML = segs.length
-        ? segs.map((s) => `<div class="seg ${s.cls}" style="flex-grow:${s.count}" title="${s.label}: ${s.count}" onclick="openTab('${s.tab}')">${s.count}</div>`).join('')
-        : '<div class="seg t-0" style="flex-grow:1">0</div>';
+      const segDefs = [
+        { label: 'Check-ins due', count: k.checkInsRemaining, color: '#2563eb', cls: 's-ci', page: 'frontdesk' },
+        { label: 'Stayovers', count: k.stayovers, color: '#64748b', cls: 's-stay', page: 'frontdesk' },
+        { label: 'Vacant ready', count: k.vacantReady, color: '#10b981', cls: 's-vac', page: 'rooms' },
+        { label: 'Dirty / clean', count: k.vacantDirty + k.awaitingInspection, color: '#d97706', cls: 's-dirty', page: 'housekeeping' },
+        { label: 'Out of order', count: k.outOfOrder, color: '#e11d48', cls: 's-ooo', page: 'housekeeping' },
+      ];
+      document.getElementById('house-bar').innerHTML = segDefs.filter((s) => s.count > 0)
+        .map((s) => `<div class="seg ${s.cls}" style="flex-grow:${s.count}" title="${s.label}: ${s.count}" onclick="navigate('${s.page}')">${s.count}</div>`).join('');
+      document.getElementById('house-legend').innerHTML = segDefs
+        .map((s) => `<span><i class="dot" style="background:${s.color}"></i>${s.label} <b>${s.count}</b></span>`).join('');
 
-      // Bar 2: Room-type availability bars + rate chips
-      const barClasses = ['t-0', 't-1', 't-2', 't-3'];
-      document.getElementById('roomtype-bar').innerHTML = snap.roomTypeBars.map((rt, i) =>
-        `<div class="seg ${barClasses[i % barClasses.length]}" style="flex-grow:${Math.max(rt.available, 1)}" title="${rt.name}: ${rt.available} avail @ ${fmtPriceShort(rt.rateMinor)}" onclick="bookRoomType('${rt.roomTypeId}')">${rt.available}</div>`,
-      ).join('');
-      document.getElementById('roomtype-chips').innerHTML = snap.roomTypeBars.map((rt) =>
-        `<div class="rt-chip" onclick="bookRoomType('${rt.roomTypeId}')">
-          <div class="code">${rt.code}</div>
-          <div class="rate">${fmtPriceShort(rt.rateMinor)}<span style="font-size:10px;color:#94a3b8;font-weight:400">/nt</span></div>
-          <div class="cnt">${rt.available} of ${rt.total} avail</div>
-        </div>`,
-      ).join('');
+      document.getElementById('roomtype-cards').innerHTML = snap.roomTypeBars.map((rt) => {
+        const pct = rt.total > 0 ? Math.round((rt.available / rt.total) * 100) : 0;
+        return `<div class="rt-dark" onclick="openBookingWizard('direct','${rt.roomTypeId}')">
+          <div class="top"><span class="rt-code">${rt.code}</span><span>${rt.name}</span></div>
+          <div class="rt-price">${fmtPrice(rt.rateMinor)}<span>/nt</span></div>
+          <div class="rt-track"><div class="rt-fill" style="width:${pct}%"></div></div>
+          <div class="rt-meta"><b>${rt.available}</b> of ${rt.total} available</div>
+        </div>`;
+      }).join('');
 
-      // Shift Alerts + Badge
-      document.getElementById('fab-count').textContent = snap.alerts.length;
+      document.getElementById('bell-count').textContent = snap.alerts.length;
       document.getElementById('news-alerts').innerHTML = snap.alerts.length
         ? snap.alerts.map((a) => `
-          <div class="alert-card ${a.severity}" onclick="openTab('${a.tab}')">
-            <strong>${a.title}</strong>
-            <span>${a.detail}</span>
+          <div class="alert-item" onclick="navigate('${a.tab}')">
+            <div class="alert-ico ${a.severity}">!</div>
+            <div>
+              <strong>${a.title}</strong>
+              <p>${a.detail}</p>
+              <span class="alert-link">Open →</span>
+            </div>
           </div>`).join('')
-        : '<p class="muted">All clear! No urgent operational alerts right now.</p>';
+        : '<p class="muted">All clear — no pending operational alerts.</p>';
 
-      // Live Feed
       document.getElementById('feed-list').innerHTML = snap.recentEvents.length
-        ? snap.recentEvents.map((e) => `
-          <div class="feed-item">
-            <div><code>${e.action}</code>${e.reason ? `<div class="muted">${e.reason}</div>` : ''}</div>
-            <span class="muted" style="white-space:nowrap">${e.createdAt.slice(11, 16)}</span>
-          </div>`).join('')
-        : `<p class="muted">${snap.isHkLimited ? 'Activity log restricted for Housekeeping role.' : 'No recent events yet.'}</p>`;
+        ? snap.recentEvents.map((e) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px"><code>${e.action}</code><div class="muted">${e.reason ?? ''} · ${e.createdAt.slice(11, 16)} UTC</div></div>`).join('')
+        : `<p class="muted">${snap.isHkLimited ? 'Activity log restricted for Housekeeping.' : 'No recent events.'}</p>`;
     }
 
-    async function bookRoomType(roomTypeId) {
-      await openTab('reservations');
-      document.getElementById('res-rt').value = roomTypeId;
-      document.getElementById('res-fn').focus();
-    }
-
-    /* ---------------- SSE Live Sync ---------------- */
+    /* ---------------- SSE ---------------- */
     function connectLiveEvents() {
       if (sseSource) sseSource.close();
       if (!state.session) return;
@@ -1121,9 +1360,9 @@
       });
       ['room_status_changed', 'hk_task_updated', 'maintenance_updated'].forEach((evt) => {
         sseSource.addEventListener(evt, () => {
-          if (!document.getElementById('tab-home').classList.contains('hidden')) loadHome();
-          if (!document.getElementById('tab-housekeeping').classList.contains('hidden')) loadHousekeeping();
-          if (!document.getElementById('tab-rooms').classList.contains('hidden')) loadRooms();
+          if (state.currentPage === 'home') loadHome();
+          if (state.currentPage === 'housekeeping') loadHousekeeping();
+          if (state.currentPage === 'rooms') loadRooms();
         });
       });
       sseSource.onerror = () => {
@@ -1132,71 +1371,42 @@
       };
     }
 
-    /* ---------------- Inner Tab Loaders ---------------- */
+    /* ---------------- INNER PAGES ---------------- */
     async function loadFrontDesk() {
       const q = await api('/api/v1/front-desk/queues');
       document.getElementById('fd-summary').innerHTML = `
         <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:16px">${q.businessDate}</div></div>
-        <div class="kpi"><div class="label">Arrivals Today</div><div class="value">${q.arrivals.length}</div></div>
+        <div class="kpi"><div class="label">Arrivals</div><div class="value">${q.arrivals.length}</div></div>
         <div class="kpi"><div class="label">In-House</div><div class="value">${q.inHouse.length}</div></div>
-        <div class="kpi"><div class="label">Departures Due</div><div class="value">${q.departures.length}</div></div>
+        <div class="kpi"><div class="label">Departures</div><div class="value">${q.departures.length}</div></div>
         <div class="kpi"><div class="label">Exceptions</div><div class="value">${q.exceptions.length}</div></div>
       `;
-      const row = (r, act) => `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td><td>${r.checkInDate} → ${r.checkOutDate}</td><td><span class="pill ${r.status === 'checked_in' ? 'ok' : 'warn'}">${r.status}</span></td><td>${act}</td></tr>`;
-      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.arrivals.map((r) => row(r, `<button type="button" class="btn" style="font-size:12px;padding:4px 8px" onclick="fdCheckIn('${r.id}')">Check In</button>`)).join('')}</tbody></table>` : '<p class="muted">No remaining arrivals today.</p>';
-      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.inHouse.map((r) => row(r, `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" class="btn" style="font-size:12px;padding:4px 8px" onclick="fdCheckOut('${r.id}')">Check Out</button>`)).join('')}</tbody></table>` : '<p class="muted">No guests currently in-house.</p>';
+      const row = (r, act) => `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td><td>${r.checkInDate} → ${r.checkOutDate} (${diffNights(r.checkInDate, r.checkOutDate)}n)</td><td><span class="pill ${r.status === 'checked_in' ? 'ok' : 'warn'}">${r.status}</span></td><td>${act}</td></tr>`;
+      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.arrivals.map((r) => row(r, `<button type="button" class="btn" style="font-size:12px;padding:5px 10px" onclick="fdCheckIn('${r.id}')">Check In</button>`)).join('')}</tbody></table>` : '<p class="muted">No arrivals remaining.</p>';
+      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.inHouse.map((r) => row(r, `<button type="button" class="btn secondary" style="font-size:12px;padding:5px 9px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" class="btn" style="font-size:12px;padding:5px 9px" onclick="fdCheckOut('${r.id}')">Check Out</button>`)).join('')}</tbody></table>` : '<p class="muted">No in-house guests.</p>';
       document.getElementById('fd-departures').innerHTML = (q.departures.length || q.exceptions.length) ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Note</th></tr></thead><tbody>${[...q.departures, ...q.exceptions].map((r) => row(r, r.status === 'checked_in' ? 'Departure due' : 'Needs attention')).join('')}</tbody></table>` : '<p class="muted">No departures or exceptions right now.</p>';
     }
     async function fdCheckIn(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-in`, { method: 'POST', body: JSON.stringify({ depositSatisfied: true }) }); flash('Guest checked in.'); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
-    async function fdCheckOut(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-out`, { method: 'POST', body: JSON.stringify({ balanceSettled: true }) }); flash('Guest checked out; room queued for cleaning.'); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
-    async function fdExtend(id, curOut) { const nextOut = prompt('New check-out date (YYYY-MM-DD):', curOut); if (!nextOut || nextOut === curOut) return; try { const res = await api(`/api/v1/front-desk/reservations/${id}/stay-dates`, { method: 'POST', body: JSON.stringify({ newCheckOutDate: nextOut }) }); flash(`Stay updated (delta: ${fmtMoney(res.priceDeltaMinor, state.session.activeProperty.currencyCode)}).`); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
+    async function fdCheckOut(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-out`, { method: 'POST', body: JSON.stringify({ balanceSettled: true }) }); flash('Checked out; turnover task queued.'); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
+    async function fdExtend(id, curOut) { const nextOut = prompt('New check-out date (YYYY-MM-DD):', curOut); if (!nextOut || nextOut === curOut) return; try { const r = await api(`/api/v1/front-desk/reservations/${id}/stay-dates`, { method: 'POST', body: JSON.stringify({ newCheckOutDate: nextOut }) }); flash(`Updated stay (delta: ${fmtMoney(r.priceDeltaMinor, state.session.activeProperty.currencyCode)}).`); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadHousekeeping() {
       const [summary, { tasks }, { issues }] = await Promise.all([
-        api('/api/v1/housekeeping/summary'),
-        api('/api/v1/housekeeping/tasks'),
-        api('/api/v1/maintenance/issues'),
+        api('/api/v1/housekeeping/summary'), api('/api/v1/housekeeping/tasks'), api('/api/v1/maintenance/issues'),
       ]);
-      document.getElementById('hk-summary').innerHTML = `
-        <div class="kpi"><div class="label">Ready</div><div class="value">${summary.rooms.ready}</div></div>
-        <div class="kpi"><div class="label">Dirty</div><div class="value">${summary.rooms.dirty}</div></div>
-        <div class="kpi"><div class="label">Cleaning</div><div class="value">${summary.rooms.cleaningInProgress}</div></div>
-        <div class="kpi"><div class="label">Clean (Inspect)</div><div class="value">${summary.rooms.clean}</div></div>
-        <div class="kpi"><div class="label">Out of Order</div><div class="value">${summary.rooms.outOfOrder}</div></div>
-        <div class="kpi"><div class="label">Open Tasks</div><div class="value">${summary.tasks.outstanding}</div></div>
-      `;
+      document.getElementById('hk-summary').innerHTML = `<div class="kpi"><div class="label">Ready</div><div class="value">${summary.rooms.ready}</div></div><div class="kpi"><div class="label">Dirty</div><div class="value">${summary.rooms.dirty}</div></div><div class="kpi"><div class="label">Cleaning</div><div class="value">${summary.rooms.cleaningInProgress}</div></div><div class="kpi"><div class="label">Awaiting Insp.</div><div class="value">${summary.rooms.clean}</div></div><div class="kpi"><div class="label">Out of Order</div><div class="value">${summary.rooms.outOfOrder}</div></div><div class="kpi"><div class="label">Open Tasks</div><div class="value">${summary.tasks.outstanding}</div></div>`;
       const canAdm = ['owner_admin', 'manager'].includes(state.session.role);
-      document.getElementById('hk-tasks').innerHTML = tasks.length
-        ? `<table><thead><tr><th>Room</th><th>Type</th><th>Priority</th><th>Status</th><th>Cleanliness</th><th>Assignee</th><th>Actions</th></tr></thead><tbody>${tasks.map((t) => `<tr>
-            <td><strong>#${t.roomNumber}</strong></td><td>${t.taskType}</td>
-            <td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'err' : 'warn'}">${t.priority}</span></td>
-            <td>${t.status}</td>
-            <td><span class="pill ${t.roomCleanlinessStatus === 'inspected' ? 'ok' : t.roomCleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${t.roomCleanlinessStatus}</span></td>
-            <td>${t.assigneeName ?? 'Unassigned'}</td>
-            <td>
-              ${t.status === 'assigned' || t.status === 'unassigned' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','start',${t.version})">Start</button>` : ''}
-              ${t.status !== 'completed' ? `<button type="button" class="btn" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','complete',${t.version})">Mark Clean</button>` : ''}
-              ${canAdm && t.roomCleanlinessStatus === 'clean' ? `<button type="button" class="btn" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkInspect('${t.roomId}','${t.id}',true)">Pass</button><button type="button" class="btn danger" style="font-size:12px;padding:3px 7px" onclick="hkInspect('${t.roomId}','${t.id}',false)">Fail</button>` : ''}
-            </td></tr>`).join('')}</tbody></table>`
-        : '<p class="muted">No tasks found.</p>';
-      document.getElementById('hk-maint').innerHTML = issues.length
-        ? `<table><thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>State</th><th>Action</th></tr></thead><tbody>${issues.map((m) => `<tr>
-            <td><strong>#${m.roomNumber}</strong></td><td><strong>${m.title}</strong><br><span class="muted">${m.description}</span></td>
-            <td><span class="pill ${m.priority === 'high' || m.priority === 'urgent' ? 'err' : 'warn'}">${m.priority}</span></td>
-            <td>${m.status}</td><td>${m.roomOperationalStatus} / ${m.roomCleanlinessStatus}</td>
-            <td>${canAdm && m.status !== 'resolved' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px" onclick="resolveMaint('${m.id}')">Return to Service</button>` : (m.resolutionNotes ?? '-')}</td></tr>`).join('')}</tbody></table>`
-        : '<p class="muted">No maintenance issues logged.</p>';
+      document.getElementById('hk-tasks').innerHTML = tasks.length ? `<table><thead><tr><th>Room</th><th>Type</th><th>Priority</th><th>Status</th><th>Cleanliness</th><th>Assignee</th><th>Actions</th></tr></thead><tbody>${tasks.map((t) => `<tr><td><strong>#${t.roomNumber}</strong></td><td>${t.taskType}</td><td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'err' : 'warn'}">${t.priority}</span></td><td>${t.status}</td><td><span class="pill ${t.roomCleanlinessStatus === 'inspected' ? 'ok' : t.roomCleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${t.roomCleanlinessStatus}</span></td><td>${t.assigneeName ?? 'Unassigned'}</td><td>${t.status === 'assigned' || t.status === 'unassigned' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkProgress('${t.id}','start',${t.version})">Start</button>` : ''}${t.status !== 'completed' ? `<button type="button" class="btn" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkProgress('${t.id}','complete',${t.version})">Mark Clean</button>` : ''}${canAdm && t.roomCleanlinessStatus === 'clean' ? `<button type="button" class="btn" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="hkInspect('${t.roomId}','${t.id}',true)">Pass</button><button type="button" class="btn danger" style="font-size:12px;padding:4px 8px" onclick="hkInspect('${t.roomId}','${t.id}',false)">Fail</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No tasks found.</p>';
+      document.getElementById('hk-maint').innerHTML = issues.length ? `<table><thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>State</th><th>Action</th></tr></thead><tbody>${issues.map((m) => `<tr><td><strong>#${m.roomNumber}</strong></td><td><strong>${m.title}</strong><br><span class="muted">${m.description}</span></td><td><span class="pill ${m.priority === 'high' || m.priority === 'urgent' ? 'err' : 'warn'}">${m.priority}</span></td><td>${m.status}</td><td>${m.roomOperationalStatus} / ${m.roomCleanlinessStatus}</td><td>${canAdm && m.status !== 'resolved' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px" onclick="resolveMaint('${m.id}')">Return to Service</button>` : (m.resolutionNotes ?? '-')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No maintenance issues.</p>';
     }
-    async function hkProgress(id, action, expectedVersion) { try { await api(`/api/v1/housekeeping/tasks/${id}/progress`, { method: 'POST', body: JSON.stringify({ action, expectedVersion }) }); flash(action === 'start' ? 'Cleaning started.' : 'Room marked clean.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
-    async function hkInspect(roomId, taskId, passed) { const notes = passed ? 'Passed inspection' : prompt('Why did inspection fail?'); if (!passed && !notes) return; try { await api(`/api/v1/housekeeping/rooms/${roomId}/inspect`, { method: 'POST', body: JSON.stringify({ passed, notes, taskId }) }); flash(passed ? 'Room inspected & ready.' : 'Returned to dirty.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
-    async function resolveMaint(id) { const notes = prompt('Resolution notes (room stays dirty until cleaned/inspected):'); if (!notes) return; try { await api(`/api/v1/maintenance/issues/${id}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes: notes }) }); flash('Returned to service.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
+    async function hkProgress(id, action, expectedVersion) { try { await api(`/api/v1/housekeeping/tasks/${id}/progress`, { method: 'POST', body: JSON.stringify({ action, expectedVersion }) }); flash(action === 'start' ? 'Cleaning started.' : 'Marked clean.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
+    async function hkInspect(roomId, taskId, passed) { const notes = passed ? 'Passed' : prompt('Reason for failing inspection?'); if (!passed && !notes) return; try { await api(`/api/v1/housekeeping/rooms/${roomId}/inspect`, { method: 'POST', body: JSON.stringify({ passed, notes, taskId }) }); flash(passed ? 'Inspected & ready.' : 'Returned to dirty.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
+    async function resolveMaint(id) { const notes = prompt('Resolution notes:'); if (!notes) return; try { await api(`/api/v1/maintenance/issues/${id}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes: notes }) }); flash('Returned to service (cleaning still required).'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadBillingTab() {
       const { reservations } = await api('/api/v1/reservations');
       const sel = document.getElementById('folio-res-select');
-      const prev = sel.value;
       sel.innerHTML = reservations.map((r) => `<option value="${r.id}">${r.confirmationNumber} — ${r.guestName} (${r.status})</option>`).join('');
-      if (prev && reservations.some((r) => r.id === prev)) sel.value = prev;
       if (reservations.length) await loadSelectedFolio();
     }
     async function loadSelectedFolio() {
@@ -1204,39 +1414,28 @@
       if (!resId) return;
       const f = await api(`/api/v1/folios/${resId}`);
       const cur = f.folio.currencyCode;
-      document.getElementById('folio-content').innerHTML = `
-        <div class="grid" style="margin-bottom:14px">
-          <div class="kpi"><div class="label">Charges</div><div class="value">${fmtMoney(f.chargesMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Taxes</div><div class="value">${fmtMoney(f.taxesMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Payments</div><div class="value">${fmtMoney(f.paymentsMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Balance Due</div><div class="value">${fmtMoney(f.balanceMinor, cur)}</div></div>
-        </div>
-        <div class="row" style="margin-bottom:14px">
-          <button type="button" class="btn secondary" onclick="postQuickCharge('${resId}')">+ Post Manual Charge</button>
-          <button type="button" class="btn secondary" onclick="recordQuickPayment('${resId}')">+ Record External Payment</button>
-        </div>
-        ${f.entries.length ? `<table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${f.entries.map((e) => `<tr><td>${e.businessDate}</td><td><code>${e.entryType}</code></td><td>${e.description}</td><td style="text-align:right">${fmtMoney(e.amountMinor, cur)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No posted entries yet.</p>'}
-        ${f.invoices.length ? `<h3 style="margin-top:16px">Issued Invoices</h3><p>${f.invoices.map((i) => `<a href="/invoices/${i.id}" target="_blank" style="margin-right:12px"><strong>${i.invoiceNumber}</strong> (${fmtMoney(i.balanceMinor, cur)})</a>`).join('')}</p>` : ''}
-      `;
+      document.getElementById('folio-content').innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="kpi"><div class="label">Charges</div><div class="value">${fmtMoney(f.chargesMinor, cur)}</div></div><div class="kpi"><div class="label">Taxes</div><div class="value">${fmtMoney(f.taxesMinor, cur)}</div></div><div class="kpi"><div class="label">Payments</div><div class="value">${fmtMoney(f.paymentsMinor, cur)}</div></div><div class="kpi"><div class="label">Balance Due</div><div class="value">${fmtMoney(f.balanceMinor, cur)}</div></div></div><div class="row" style="margin-bottom:14px"><button type="button" class="btn secondary" onclick="postQuickCharge('${resId}')">+ Manual Charge</button><button type="button" class="btn secondary" onclick="recordQuickPayment('${resId}')">+ Card / Cash Payment</button></div>${f.entries.length ? `<table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${f.entries.map((e) => `<tr><td>${e.businessDate}</td><td><code>${e.entryType}</code></td><td>${e.description}</td><td style="text-align:right">${fmtMoney(e.amountMinor, cur)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No posted entries yet.</p>'}${f.invoices.length ? `<h3 style="margin-top:14px">Issued Invoices</h3><p>${f.invoices.map((i) => `<a href="/invoices/${i.id}" target="_blank" style="margin-right:12px"><strong>${i.invoiceNumber}</strong></a>`).join('')}</p>` : ''}`;
     }
     async function postQuickCharge(resId) { const description = prompt('Charge description:'); if (!description) return; const cents = Number(prompt('Unit amount in cents (2500 = $25.00):', '2500')); if (!cents) return; try { await api(`/api/v1/folios/${resId}/charges`, { method: 'POST', body: JSON.stringify({ description, quantity: 1, unitAmountMinor: cents, applyFeeTaxes: true }) }); flash('Charge posted.'); await loadSelectedFolio(); } catch (e) { flash(e.message, 'err'); } }
-    async function recordQuickPayment(resId) { const cents = Number(prompt('Payment in cents (15000 = $150.00):', '15000')); if (!cents) return; const ref = prompt('External terminal reference:', `TERM-${Date.now().toString().slice(-6)}`); if (!ref) return; try { await api(`/api/v1/folios/${resId}/payments`, { method: 'POST', body: JSON.stringify({ method: 'external_card_terminal', amountMinor: cents, referenceNumber: ref }) }); flash('Payment recorded.'); await loadSelectedFolio(); } catch (e) { flash(e.message, 'err'); } }
+    async function recordQuickPayment(resId) { const m = prompt('Payment method (external_card_terminal or cash):', 'external_card_terminal'); if (!m) return; const cents = Number(prompt('Amount in cents (15000 = $150.00):', '15000')); if (!cents) return; const ref = prompt('Receipt / terminal reference:', `REF-${Date.now().toString().slice(-6)}`); if (!ref) return; try { await api(`/api/v1/folios/${resId}/payments`, { method: 'POST', body: JSON.stringify({ method: m, amountMinor: cents, referenceNumber: ref }) }); flash('Payment recorded.'); await loadSelectedFolio(); } catch (e) { flash(e.message, 'err'); } }
     async function issueFolioInvoice() { const resId = document.getElementById('folio-res-select').value; if (!resId) return; try { const { invoice } = await api(`/api/v1/folios/${resId}/invoices`, { method: 'POST' }); flash(`Issued ${invoice.invoiceNumber}.`); await loadSelectedFolio(); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadNightAudit() {
       const p = await api('/api/v1/night-audit/preview');
       const hist = await api('/api/v1/night-audit/history').catch(() => ({ runs: [] }));
       const cur = state.session.activeProperty.currencyCode;
-      document.getElementById('na-content').innerHTML = `
-        <div class="grid" style="margin-bottom:14px">
-          <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:17px">${p.businessDate}</div></div>
-          <div class="kpi"><div class="label">Blocking Exceptions</div><div class="value">${p.blockingCount}</div></div>
-          <div class="kpi"><div class="label">Info Exceptions</div><div class="value">${p.informationalCount}</div></div>
-          <div class="kpi"><div class="label">Eligible Charges</div><div class="value">${p.eligibleNightlyChargesCount}</div></div>
-        </div>
-        ${p.exceptions.length ? `<table><thead><tr><th>Severity</th><th>Code</th><th>Detail</th></tr></thead><tbody>${p.exceptions.map((e) => `<tr><td><span class="pill ${e.severity === 'blocking' ? 'err' : 'warn'}">${e.severity}</span></td><td><code>${e.code}</code></td><td>${e.message}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No audit exceptions pending.</p>'}
-        ${hist.runs?.length ? `<h3 style="margin-top:16px">Closed Business Dates</h3><table><thead><tr><th>Date</th><th>Occ</th><th>Room Rev</th><th>Payments</th><th>Override</th></tr></thead><tbody>${hist.runs.map((r) => `<tr><td><strong>${r.businessDate}</strong></td><td>${r.occupiedRooms}/${r.sellableRooms}</td><td>${fmtMoney(r.roomRevenueMinor, cur)}</td><td>${fmtMoney(r.paymentsCollectedMinor, cur)}</td><td>${r.overrideReason ?? '-'}</td></tr>`).join('')}</tbody></table>` : ''}
-      `;
+      const ws = p.windowStatus;
+
+      const banner = document.getElementById('na-window-banner');
+      banner.classList.remove('hidden');
+      banner.className = `banner ${ws.open ? 'ok' : 'warn'}`;
+      banner.innerHTML = ws.open
+        ? `<div><strong>Night Audit Window Open</strong> — Hotel local time is <strong>${ws.localTimeLabel}</strong> (${ws.timezone}). Allowed window: ${ws.allowedWindow}.</div><span class="pill ok">OPEN</span>`
+        : `<div><strong>Night Audit Locked Until Midnight</strong> — Allowed only between <strong>${ws.allowedWindow}</strong> (${ws.timezone}). Current local time: <strong>${ws.localTimeLabel}</strong>. You can preview exceptions anytime.</div><span class="pill warn">CLOSED</span>`;
+
+      document.getElementById('na-close-btn').disabled = !ws.open || p.alreadyClosed;
+
+      document.getElementById('na-content').innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:17px">${p.businessDate}</div></div><div class="kpi"><div class="label">Blocking Exceptions</div><div class="value">${p.blockingCount}</div></div><div class="kpi"><div class="label">Info Exceptions</div><div class="value">${p.informationalCount}</div></div><div class="kpi"><div class="label">Eligible Charges</div><div class="value">${p.eligibleNightlyChargesCount}</div></div></div>${p.exceptions.length ? `<table><thead><tr><th>Severity</th><th>Code</th><th>Detail</th></tr></thead><tbody>${p.exceptions.map((e) => `<tr><td><span class="pill ${e.severity === 'blocking' ? 'err' : 'warn'}">${e.severity}</span></td><td><code>${e.code}</code></td><td>${e.message}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No audit exceptions pending.</p>'}${hist.runs?.length ? `<h3 style="margin-top:16px">Closed Business Dates</h3><table><thead><tr><th>Date</th><th>Occ</th><th>Room Rev</th><th>Payments</th><th>Override</th></tr></thead><tbody>${hist.runs.map((r) => `<tr><td><strong>${r.businessDate}</strong></td><td>${r.occupiedRooms}/${r.sellableRooms}</td><td>${fmtMoney(r.roomRevenueMinor, cur)}</td><td>${fmtMoney(r.paymentsCollectedMinor, cur)}</td><td>${r.overrideReason ?? '-'}</td></tr>`).join('')}</tbody></table>` : ''}`;
     }
     async function runNightAuditClose() { const overrideReason = prompt('Override reason (only needed if blocking exceptions remain):') || ''; try { const res = await api('/api/v1/night-audit/close', { method: 'POST', body: JSON.stringify(overrideReason ? { overrideReason } : {}) }); flash(`Closed ${res.run.businessDate}. Now ${res.newBusinessDate}.`); state.session.activeProperty.currentBusinessDate = res.newBusinessDate; renderHeader(); await loadNightAudit(); } catch (e) { flash(e.message, 'err'); } }
 
@@ -1247,102 +1446,39 @@
       const dash = await api('/api/v1/dashboard');
       const rep = await api(`/api/v1/reports/financial?startDate=${s}&endDate=${e}`).catch(() => null);
       const cur = dash.currencyCode;
-      document.getElementById('rep-content').innerHTML = `
-        <h3>Live Dashboard (${dash.businessDate})</h3>
-        <div class="grid" style="margin-bottom:16px">
-          <div class="kpi"><div class="label">Occupancy</div><div class="value">${dash.occupancyPercent !== null ? `${dash.occupancyPercent}%` : 'N/A'}</div></div>
-          <div class="kpi"><div class="label">ADR</div><div class="value">${dash.adrMinor !== null ? fmtMoney(dash.adrMinor, cur) : 'N/A'}</div></div>
-          <div class="kpi"><div class="label">RevPAR</div><div class="value">${dash.revParMinor !== null ? fmtMoney(dash.revParMinor, cur) : 'N/A'}</div></div>
-          <div class="kpi"><div class="label">Sellable Rooms</div><div class="value">${dash.sellableRooms}</div></div>
-        </div>
-        ${rep ? `<h3>Financial Summary (${rep.startDate} → ${rep.endDate})</h3>
-        <div class="grid">
-          <div class="kpi"><div class="label">Room Revenue</div><div class="value">${fmtMoney(rep.totals.roomRevenueMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Ancillary</div><div class="value">${fmtMoney(rep.totals.ancillaryRevenueMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Taxes</div><div class="value">${fmtMoney(rep.totals.taxTotalMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Payments</div><div class="value">${fmtMoney(rep.totals.paymentsCollectedMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Refunds</div><div class="value">${fmtMoney(rep.totals.refundsMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Outstanding</div><div class="value">${fmtMoney(rep.totals.outstandingBalanceMinor, cur)}</div></div>
-        </div>` : '<p class="muted">Financial report requires finance/manager/owner role.</p>'}
-      `;
+      document.getElementById('rep-content').innerHTML = `<h3>Live Dashboard (${dash.businessDate})</h3><div class="grid" style="margin-bottom:16px"><div class="kpi"><div class="label">Occupancy</div><div class="value">${dash.occupancyPercent !== null ? `${dash.occupancyPercent}%` : 'N/A'}</div></div><div class="kpi"><div class="label">ADR</div><div class="value">${dash.adrMinor !== null ? fmtMoney(dash.adrMinor, cur) : 'N/A'}</div></div><div class="kpi"><div class="label">RevPAR</div><div class="value">${dash.revParMinor !== null ? fmtMoney(dash.revParMinor, cur) : 'N/A'}</div></div><div class="kpi"><div class="label">Sellable Rooms</div><div class="value">${dash.sellableRooms}</div></div></div>${rep ? `<h3>Financial Summary (${rep.startDate} → ${rep.endDate})</h3><div class="grid"><div class="kpi"><div class="label">Room Revenue</div><div class="value">${fmtMoney(rep.totals.roomRevenueMinor, cur)}</div></div><div class="kpi"><div class="label">Ancillary</div><div class="value">${fmtMoney(rep.totals.ancillaryRevenueMinor, cur)}</div></div><div class="kpi"><div class="label">Taxes</div><div class="value">${fmtMoney(rep.totals.taxTotalMinor, cur)}</div></div><div class="kpi"><div class="label">Payments</div><div class="value">${fmtMoney(rep.totals.paymentsCollectedMinor, cur)}</div></div><div class="kpi"><div class="label">Refunds</div><div class="value">${fmtMoney(rep.totals.refundsMinor, cur)}</div></div><div class="kpi"><div class="label">Outstanding</div><div class="value">${fmtMoney(rep.totals.outstandingBalanceMinor, cur)}</div></div></div>` : '<p class="muted">Financial report requires finance/manager/owner role.</p>'}`;
     }
 
-    async function loadRoomTypeDropdowns() {
-      try {
-        const { roomTypes } = await api('/api/v1/room-types');
-        document.getElementById('res-rt').innerHTML = roomTypes.map((rt) => `<option value="${rt.id}">${rt.name} (${rt.code})</option>`).join('');
-        const calSel = document.getElementById('cal-type-filter');
-        const prev = calSel.value;
-        calSel.innerHTML = `<option value="">All room types</option>` + roomTypes.map((rt) => `<option value="${rt.id}">${rt.name}</option>`).join('');
-        calSel.value = prev;
-      } catch {}
-    }
     async function loadCalendar() {
-      await loadRoomTypeDropdowns();
       const startDate = document.getElementById('cal-start').value;
       const roomTypeId = document.getElementById('cal-type-filter').value;
+      try {
+        const { roomTypes } = await api('/api/v1/room-types');
+        const sel = document.getElementById('cal-type-filter');
+        sel.innerHTML = `<option value="">All room types</option>` + roomTypes.map((rt) => `<option value="${rt.id}" ${rt.id === roomTypeId ? 'selected' : ''}>${rt.name}</option>`).join('');
+      } catch {}
       const cal = await api(`/api/v1/calendar?${new URLSearchParams({ startDate, days: '30', ...(roomTypeId ? { roomTypeId } : {}) })}`);
-      document.getElementById('cal-summary').innerHTML = `
-        <div class="kpi"><div class="label">Window</div><div class="value" style="font-size:15px">${cal.startDate} (${cal.days}d)</div></div>
-        <div class="kpi"><div class="label">Arrivals</div><div class="value">${cal.arrivalsCount}</div></div>
-        <div class="kpi"><div class="label">Departures</div><div class="value">${cal.departuresCount}</div></div>
-        <div class="kpi"><div class="label">Rooms Shown</div><div class="value">${cal.rooms.length}</div></div>
-      `;
+      document.getElementById('cal-summary').innerHTML = `<div class="kpi"><div class="label">Window</div><div class="value" style="font-size:15px">${cal.startDate} (${cal.days}d)</div></div><div class="kpi"><div class="label">Arrivals</div><div class="value">${cal.arrivalsCount}</div></div><div class="kpi"><div class="label">Departures</div><div class="value">${cal.departuresCount}</div></div><div class="kpi"><div class="label">Rooms</div><div class="value">${cal.rooms.length}</div></div>`;
       const head = `<tr><th class="room-col">Room / Type</th>${cal.dates.map((d) => `<th>${d.slice(5)}</th>`).join('')}</tr>`;
       const availRows = cal.availabilityByType.map((t) => `<tr class="cal-type-row"><td class="room-col">${t.code} (${t.totalRooms})</td>${t.daily.map((x) => `<td>${x.sellable}</td>`).join('')}</tr>`).join('');
-      const roomRows = cal.rooms.map((r) => `<tr><td class="room-col">${r.roomNumber} <span class="muted" style="font-size:10px">${r.roomTypeCode}</span></td>${cal.dates.map((d) => {
-        const blk = r.blocks.find((b) => b.startDate <= d && d < b.endDate);
-        if (blk) return `<td class="cell-ooo" title="${blk.reason}">OOO</td>`;
-        const stay = r.stays.find((s) => s.checkInDate <= d && d < s.checkOutDate);
-        if (stay) return `<td class="cell-stay" title="${stay.confirmationNumber} — ${stay.guestName}">${stay.guestName.split(' ')[0].slice(0, 5)}</td>`;
-        return `<td class="cell-free">·</td>`;
-      }).join('')}</tr>`).join('');
+      const roomRows = cal.rooms.map((r) => `<tr><td class="room-col">${r.roomNumber} <span class="muted" style="font-size:10px">${r.roomTypeCode}</span></td>${cal.dates.map((d) => { const blk = r.blocks.find((b) => b.startDate <= d && d < b.endDate); if (blk) return `<td class="cell-ooo" title="${blk.reason}">OOO</td>`; const stay = r.stays.find((s) => s.checkInDate <= d && d < s.checkOutDate); if (stay) return `<td class="cell-stay" title="${stay.confirmationNumber} — ${stay.guestName}">${stay.guestName.split(' ')[0].slice(0, 5)}</td>`; return `<td class="cell-free">·</td>`; }).join('')}</tr>`).join('');
       document.getElementById('cal-grid').innerHTML = `<table class="cal-table"><thead>${head}</thead><tbody>${availRows}${roomRows}</tbody></table>`;
     }
+
     async function loadReservations() {
-      await loadRoomTypeDropdowns();
       const q = document.getElementById('res-q').value.trim();
       const status = document.getElementById('res-status').value;
       const { reservations } = await api(`/api/v1/reservations?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`);
       const cur = state.session.activeProperty.currencyCode;
-      document.getElementById('res-table').innerHTML = reservations.length
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Dates</th><th>Room</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>${reservations.map((r) => `<tr>
-            <td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}<br><span class="muted">${r.guestEmail ?? ''}</span></td>
-            <td>${r.checkInDate} → ${r.checkOutDate}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td>
-            <td>${fmtMoney(r.quotedTotalMinor, cur)}</td>
-            <td><span class="pill ${r.status === 'confirmed' ? 'ok' : r.status === 'cancelled' || r.status === 'no_show' ? 'err' : 'warn'}">${r.status}</span></td>
-            <td><a href="/reservations/${r.id}/confirmation" target="_blank" style="font-size:12px;margin-right:6px">Print</a>${r.status === 'confirmed' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:3px 7px" onclick="cancelRes('${r.id}')">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table>`
-        : '<p class="muted">No matching reservations found.</p>';
+      document.getElementById('res-table').innerHTML = reservations.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Dates</th><th>Nights</th><th>Room</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>${reservations.map((r) => { const n = diffNights(r.checkInDate, r.checkOutDate); return `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}<br><span class="muted">${r.guestEmail ?? ''}</span></td><td>${r.checkInDate} → ${r.checkOutDate}</td><td><span class="pill ok">${n}n</span></td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ''}</td><td>${fmtMoney(r.quotedTotalMinor, cur)}</td><td><span class="pill ${r.status === 'confirmed' ? 'ok' : r.status === 'cancelled' || r.status === 'no_show' ? 'err' : 'warn'}">${r.status}</span></td><td><a href="/reservations/${r.id}/confirmation" target="_blank" style="font-size:12px;margin-right:8px">Print</a>${r.status === 'confirmed' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:3px 7px" onclick="cancelRes('${r.id}')">Cancel</button>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">No matching reservations.</p>';
     }
-    async function cancelRes(id) { const reason = prompt('Cancellation reason:'); if (!reason) return; try { await api(`/api/v1/reservations/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }); flash('Cancelled.'); await loadReservations(); } catch (e) { flash(e.message, 'err'); } }
-    async function loadGuests() {
-      const q = document.getElementById('guest-q').value.trim();
-      const { guests } = await api(`/api/v1/guests${q ? `?q=${encodeURIComponent(q)}` : ''}`);
-      document.getElementById('guests-table').innerHTML = guests.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Stays</th><th>Duplicates</th></tr></thead><tbody>${guests.map((g) => `<tr><td><strong>${g.firstName} ${g.lastName}</strong></td><td>${g.email ?? '-'}</td><td>${g.phone ?? '-'}</td><td>${g.stayCount}</td><td>${g.potentialDuplicates > 0 ? `<span class="pill warn">${g.potentialDuplicates} match</span>` : '<span class="pill ok">Unique</span>'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No guests found.</p>';
-    }
-    async function loadRooms() {
-      const { rooms } = await api('/api/v1/rooms');
-      const count = (fn) => rooms.filter(fn).length;
-      document.getElementById('rooms-summary').innerHTML = `<div class="kpi"><div class="label">Active Rooms</div><div class="value">${rooms.length}</div></div><div class="kpi"><div class="label">Inspected</div><div class="value">${count((r) => r.cleanlinessStatus === 'inspected')}</div></div><div class="kpi"><div class="label">Clean</div><div class="value">${count((r) => r.cleanlinessStatus === 'clean')}</div></div><div class="kpi"><div class="label">Dirty</div><div class="value">${count((r) => r.cleanlinessStatus === 'dirty')}</div></div><div class="kpi"><div class="label">OOO</div><div class="value">${count((r) => r.operationalStatus === 'out_of_order')}</div></div>`;
-      document.getElementById('rooms-table').innerHTML = `<table><thead><tr><th>Room</th><th>Floor</th><th>Occupancy</th><th>Cleanliness</th><th>Operational</th></tr></thead><tbody>${rooms.map((r) => `<tr><td><strong>${r.roomNumber}</strong></td><td>${r.floor ?? '-'}</td><td><span class="pill ${r.occupancyStatus === 'vacant' ? 'ok' : 'warn'}">${r.occupancyStatus}</span></td><td><span class="pill ${r.cleanlinessStatus === 'inspected' ? 'ok' : r.cleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${r.cleanlinessStatus}</span></td><td><span class="pill ${r.operationalStatus === 'in_service' ? 'ok' : 'err'}">${r.operationalStatus}</span></td></tr>`).join('')}</tbody></table>`;
-    }
-    async function loadRates() {
-      const { ratePlans } = await api('/api/v1/rate-plans');
-      const cur = state.session.activeProperty.currencyCode;
-      document.getElementById('rates-table').innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Fallback</th><th>Date Overrides</th></tr></thead><tbody>${ratePlans.map((rp) => `<tr><td><code>${rp.code}</code></td><td>${rp.name}</td><td>${fmtMoney(rp.fallbackRateMinor, cur)}</td><td>${rp.dateOverrides.length ? rp.dateOverrides.map((d) => `${d.startDate} → ${d.endDate}: <strong>${fmtMoney(d.nightlyRateMinor, cur)}</strong>`).join('<br>') : '<span class="muted">None</span>'}</td></tr>`).join('')}</tbody></table>`;
-    }
-    async function loadSetup() {
-      const [{ property }, check] = await Promise.all([api('/api/v1/property'), api('/api/v1/property/setup-check')]);
-      document.getElementById('setup-content').innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="kpi"><div class="label">Property</div><div class="value" style="font-size:16px">${property.name}</div></div><div class="kpi"><div class="label">Timezone</div><div class="value" style="font-size:16px">${property.timezone}</div></div><div class="kpi"><div class="label">Currency</div><div class="value" style="font-size:16px">${property.currencyCode}</div></div><div class="kpi"><div class="label">Deposit Policy</div><div class="value" style="font-size:16px">${property.depositPolicyBps / 100}%</div></div></div><p><strong>Live Bookings Gate (FR-010):</strong> <span class="pill ${check.readyForLiveBookings ? 'ok' : 'err'}">${check.readyForLiveBookings ? 'READY' : 'INCOMPLETE'}</span></p><table><thead><tr><th>Check</th><th>Status</th></tr></thead><tbody>${check.checks.map((c) => `<tr><td>${c.label}</td><td><span class="pill ${c.ok ? 'ok' : 'err'}">${c.ok ? 'PASS' : 'PENDING'}</span></td></tr>`).join('')}</tbody></table>`;
-    }
-    async function loadStaff() {
-      const { staff } = await api('/api/v1/staff');
-      document.getElementById('staff-content').innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th>Delegated Grants</th><th>Status</th></tr></thead><tbody>${staff.map((m) => `<tr><td>${m.fullName}</td><td>${m.email}</td><td><code>${m.role}</code></td><td>${m.mfaEnabled ? '<span class="pill ok">On</span>' : '<span class="pill warn">Off</span>'}</td><td>${m.delegatedGrants.length ? m.delegatedGrants.map((g) => `<code>${g}</code>`).join(', ') : '<span class="muted">None</span>'}</td><td><span class="pill ${m.membershipIsActive ? 'ok' : 'err'}">${m.membershipIsActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}</tbody></table>`;
-    }
-    async function loadAudit() {
-      const { events } = await api('/api/v1/audit-events');
-      document.getElementById('audit-content').innerHTML = `<table><thead><tr><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Reason</th><th>Correlation</th></tr></thead><tbody>${events.map((e) => `<tr><td>${e.createdAt.slice(0, 19).replace('T', ' ')}</td><td><code>${e.action}</code></td><td><span class="pill ${e.outcome === 'success' ? 'ok' : 'err'}">${e.outcome}</span></td><td>${e.reason ?? '-'}</td><td><code style="font-size:11px">${(e.correlationId || '').slice(0, 12)}</code></td></tr>`).join('')}</tbody></table>`;
-    }
+    async function cancelRes(id) { const reason = prompt('Cancellation reason:'); if (!reason) return; try { await api(`/api/v1/reservations/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }); flash('Reservation cancelled.'); await loadReservations(); } catch (e) { flash(e.message, 'err'); } }
+    async function loadGuests() { const q = document.getElementById('guest-q').value.trim(); const { guests } = await api(`/api/v1/guests${q ? `?q=${encodeURIComponent(q)}` : ''}`); document.getElementById('guests-table').innerHTML = guests.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Stays</th><th>Duplicates</th></tr></thead><tbody>${guests.map((g) => `<tr><td><strong>${g.firstName} ${g.lastName}</strong></td><td>${g.email ?? '-'}</td><td>${g.phone ?? '-'}</td><td>${g.stayCount}</td><td>${g.potentialDuplicates > 0 ? `<span class="pill warn">${g.potentialDuplicates} match</span>` : '<span class="pill ok">Unique</span>'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No guests found.</p>'; }
+    async function loadRooms() { const { rooms } = await api('/api/v1/rooms'); const c = (fn) => rooms.filter(fn).length; document.getElementById('rooms-summary').innerHTML = `<div class="kpi"><div class="label">Active Rooms</div><div class="value">${rooms.length}</div></div><div class="kpi"><div class="label">Inspected</div><div class="value">${c((r) => r.cleanlinessStatus === 'inspected')}</div></div><div class="kpi"><div class="label">Clean</div><div class="value">${c((r) => r.cleanlinessStatus === 'clean')}</div></div><div class="kpi"><div class="label">Dirty</div><div class="value">${c((r) => r.cleanlinessStatus === 'dirty')}</div></div><div class="kpi"><div class="label">OOO</div><div class="value">${c((r) => r.operationalStatus === 'out_of_order')}</div></div>`; document.getElementById('rooms-table').innerHTML = `<table><thead><tr><th>Room</th><th>Floor</th><th>Occupancy</th><th>Cleanliness</th><th>Operational</th></tr></thead><tbody>${rooms.map((r) => `<tr><td><strong>${r.roomNumber}</strong></td><td>${r.floor ?? '-'}</td><td><span class="pill ${r.occupancyStatus === 'vacant' ? 'ok' : 'warn'}">${r.occupancyStatus}</span></td><td><span class="pill ${r.cleanlinessStatus === 'inspected' ? 'ok' : r.cleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${r.cleanlinessStatus}</span></td><td><span class="pill ${r.operationalStatus === 'in_service' ? 'ok' : 'err'}">${r.operationalStatus}</span></td></tr>`).join('')}</tbody></table>`; }
+    async function loadRates() { const { ratePlans } = await api('/api/v1/rate-plans'); const cur = state.session.activeProperty.currencyCode; document.getElementById('rates-table').innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Fallback</th><th>Date Overrides</th></tr></thead><tbody>${ratePlans.map((rp) => `<tr><td><code>${rp.code}</code></td><td>${rp.name}</td><td>${fmtMoney(rp.fallbackRateMinor, cur)}</td><td>${rp.dateOverrides.length ? rp.dateOverrides.map((d) => `${d.startDate} → ${d.endDate}: <strong>${fmtMoney(d.nightlyRateMinor, cur)}</strong>`).join('<br>') : '<span class="muted">None</span>'}</td></tr>`).join('')}</tbody></table>`; }
+    async function loadSetup() { const [{ property }, check] = await Promise.all([api('/api/v1/property'), api('/api/v1/property/setup-check')]); document.getElementById('setup-content').innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="kpi"><div class="label">Property</div><div class="value" style="font-size:16px">${property.name}</div></div><div class="kpi"><div class="label">Timezone</div><div class="value" style="font-size:16px">${property.timezone}</div></div><div class="kpi"><div class="label">Currency</div><div class="value" style="font-size:16px">${property.currencyCode}</div></div><div class="kpi"><div class="label">Night Audit Window</div><div class="value" style="font-size:16px">12 AM – 7 AM</div></div></div><p><strong>Live Bookings Gate:</strong> <span class="pill ${check.readyForLiveBookings ? 'ok' : 'err'}">${check.readyForLiveBookings ? 'READY' : 'INCOMPLETE'}</span></p><table><thead><tr><th>Check</th><th>Status</th></tr></thead><tbody>${check.checks.map((c) => `<tr><td>${c.label}</td><td><span class="pill ${c.ok ? 'ok' : 'err'}">${c.ok ? 'PASS' : 'PENDING'}</span></td></tr>`).join('')}</tbody></table>`; }
+    async function loadStaff() { const { staff } = await api('/api/v1/staff'); document.getElementById('staff-content').innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th>Delegated</th><th>Status</th></tr></thead><tbody>${staff.map((m) => `<tr><td>${m.fullName}</td><td>${m.email}</td><td><code>${m.role}</code></td><td>${m.mfaEnabled ? '<span class="pill ok">On</span>' : '<span class="pill warn">Off</span>'}</td><td>${m.delegatedGrants.length ? m.delegatedGrants.map((g) => `<code>${g}</code>`).join(', ') : '-'}</td><td><span class="pill ${m.membershipIsActive ? 'ok' : 'err'}">${m.membershipIsActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}</tbody></table>`; }
+    async function loadAudit() { const { events } = await api('/api/v1/audit-events'); document.getElementById('audit-content').innerHTML = `<table><thead><tr><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Reason</th></tr></thead><tbody>${events.map((e) => `<tr><td>${e.createdAt.slice(0, 19).replace('T', ' ')}</td><td><code>${e.action}</code></td><td><span class="pill ${e.outcome === 'success' ? 'ok' : 'err'}">${e.outcome}</span></td><td>${e.reason ?? '-'}</td></tr>`).join('')}</tbody></table>`; }
 
     /* ---------------- Event Bindings ---------------- */
     document.getElementById('login-form').addEventListener('submit', async (ev) => {
@@ -1351,102 +1487,50 @@
         const email = document.getElementById('login-email').value.trim();
         const password = document.getElementById('login-password').value;
         const mfaCode = document.getElementById('login-mfa').value.trim();
-        const { session } = await api('/api/v1/auth/sign-in', {
-          method: 'POST',
-          body: JSON.stringify({ email, password, ...(mfaCode ? { mfaCode } : {}) }),
-        });
+        const { session } = await api('/api/v1/auth/sign-in', { method: 'POST', body: JSON.stringify({ email, password, ...(mfaCode ? { mfaCode } : {}) }) });
         state.session = session;
         renderHeader();
         connectLiveEvents();
         flash(`Welcome to ${session.activeProperty.name}!`);
-        openTab('home');
+        navigate('home');
       } catch (e) { flash(e.message, 'err'); }
     });
-
     document.getElementById('btn-sign-out').addEventListener('click', async () => {
       if (sseSource) sseSource.close();
       await api('/api/v1/auth/sign-out', { method: 'POST' });
       state.session = null;
       renderHeader();
-      flash('Signed out securely.');
     });
-
     document.getElementById('property-select').addEventListener('change', async (ev) => {
       try {
-        const { session } = await api('/api/v1/auth/active-property', {
-          method: 'POST',
-          body: JSON.stringify({ propertyId: ev.target.value }),
-        });
+        const { session } = await api('/api/v1/auth/active-property', { method: 'POST', body: JSON.stringify({ propertyId: ev.target.value }) });
         state.session = session;
         renderHeader();
         connectLiveEvents();
-        flash(`Switched to ${session.activeProperty.name}.`);
-        openTab('home');
+        navigate('home');
       } catch (e) { flash(e.message, 'err'); }
     });
-
     document.getElementById('global-search-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const q = document.getElementById('global-search-input').value.trim();
       if (!q) return;
       document.getElementById('res-q').value = q;
-      await openTab('reservations');
+      await navigate('reservations');
     });
-
-    document.getElementById('res-create-form').addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      try {
-        const res = await api('/api/v1/reservations', {
-          method: 'POST',
-          body: JSON.stringify({
-            guest: {
-              firstName: document.getElementById('res-fn').value.trim(),
-              lastName: document.getElementById('res-ln').value.trim(),
-              email: document.getElementById('res-email').value.trim() || null,
-              phone: document.getElementById('res-phone').value.trim() || null,
-            },
-            roomTypeId: document.getElementById('res-rt').value,
-            checkInDate: document.getElementById('res-in').value,
-            checkOutDate: document.getElementById('res-out').value,
-            adults: Number(document.getElementById('res-adults').value),
-            bookingSource: document.getElementById('res-source').value,
-            sendEmailConfirmation: true,
-          }),
-        });
-        flash(`Booked ${res.reservation.confirmationNumber}!`);
-        ev.target.reset();
-        await loadReservations();
-      } catch (e) { flash(e.message, 'err'); }
-    });
-
     document.getElementById('avail-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const params = new URLSearchParams({
-        checkIn: document.getElementById('av-in').value,
-        checkOut: document.getElementById('av-out').value,
-        adults: document.getElementById('av-adults').value,
-        children: document.getElementById('av-children').value,
-      });
+      const params = new URLSearchParams({ checkIn: document.getElementById('av-in').value, checkOut: document.getElementById('av-out').value, adults: document.getElementById('av-adults').value, children: document.getElementById('av-children').value });
       try {
         const data = await api(`/api/v1/availability?${params}`);
         const cur = data.currencyCode;
-        document.getElementById('avail-results').innerHTML = data.results.length
-          ? `<table><thead><tr><th>Room Type</th><th>Available</th><th>Nightly</th><th>Subtotal</th><th>Taxes</th><th>Est. Total</th><th>Deposit</th></tr></thead><tbody>${data.results.map((r) => `<tr><td><strong>${r.name}</strong><br><span class="muted">Max ${r.maxOccupancy}</span></td><td><span class="pill ${r.availableCount > 0 ? 'ok' : 'err'}">${r.availableCount} left</span></td><td>${r.quote.nights.map((n) => `${n.stayDate}: ${fmtMoney(n.rateMinor, cur)}`).join('<br>')}</td><td>${fmtMoney(r.quote.subtotalMinor, cur)}</td><td>${fmtMoney(r.quote.taxTotalMinor, cur)}</td><td><strong>${fmtMoney(r.quote.estimatedTotalMinor, cur)}</strong></td><td>${fmtMoney(r.quote.depositRequiredMinor, cur)}</td></tr>`).join('')}</tbody></table>`
-          : '<p class="muted">No matching room types.</p>';
+        document.getElementById('avail-results').innerHTML = data.results.length ? `<table><thead><tr><th>Room Type</th><th>Avail</th><th>Nights</th><th>Subtotal</th><th>Taxes</th><th>Total</th><th>Action</th></tr></thead><tbody>${data.results.map((r) => `<tr><td><strong>${r.name}</strong></td><td><span class="pill ${r.availableCount > 0 ? 'ok' : 'err'}">${r.availableCount} left</span></td><td>${data.nightsCount} nights</td><td>${fmtMoney(r.quote.subtotalMinor, cur)}</td><td>${fmtMoney(r.quote.taxTotalMinor, cur)}</td><td><strong>${fmtMoney(r.quote.estimatedTotalMinor, cur)}</strong></td><td>${r.availableCount > 0 ? `<button type="button" class="btn" style="font-size:12px;padding:4px 9px" onclick="openBookingWizard('direct','${r.roomTypeId}')">Book</button>` : '-'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No matches.</p>';
       } catch (e) { flash(e.message, 'err'); }
     });
-
     document.getElementById('res-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); loadReservations(); });
     document.getElementById('guest-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); loadGuests(); });
     document.getElementById('cal-type-filter').addEventListener('change', () => loadCalendar());
 
-    // Restore session on load
-    api('/api/v1/auth/me').then(({ session }) => {
-      state.session = session;
-      renderHeader();
-      connectLiveEvents();
-      openTab('home');
-    }).catch(() => renderHeader());
+    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); connectLiveEvents(); navigate('home'); }).catch(() => renderHeader());
   </script>
 </body>
 </html>

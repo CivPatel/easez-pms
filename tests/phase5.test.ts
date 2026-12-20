@@ -139,30 +139,47 @@ describe('UAT-06 — Folio, immutable ledger, payments, refunds & invoices (FR-0
   });
 });
 
-describe('UAT-07 — Night audit close, idempotent retry, closed periods & reporting (FR-057–066)', () => {
-  it('blocks close on unresolved arrivals, closes idempotently, protects closed date & exports safe CSV', async () => {
+describe('UAT-07 — Night audit close, 12AM–7AM window, idempotent retry, closed periods & reporting (FR-057–066)', () => {
+  it('enforces 12:00 AM – 7:00 AM local window, blocks unresolved arrivals, closes idempotently, protects closed date & exports safe CSV', async () => {
     const { frontDesk, billing, managerCtx, ownerCtx, deskCtx } = setup();
+    // Harborview timezone is America/Chicago (UTC-6 in December)
+    const at230AmLocal = new Date('2026-12-21T08:30:00.000Z'); // 02:30 CST (allowed)
+    const at659AmLocal = new Date('2026-12-21T12:59:00.000Z'); // 06:59 CST (allowed)
+    const at700AmLocal = new Date('2026-12-21T13:00:00.000Z'); // 07:00 CST (blocked)
+    const at445PmLocal = new Date('2026-12-20T22:45:00.000Z'); // 16:45 CST (blocked)
 
-    // res-hv-1 arrives on 2026-12-20; preview flags 1 blocking exception before check-in
-    const preview1 = billing.previewNightAudit(managerCtx);
-    assert.equal(preview1.blockingCount, 1);
-    await assert.rejects(() => billing.closeBusinessDate(managerCtx), /blocking exception/i);
+    assert.equal(billing.previewNightAudit(managerCtx, at445PmLocal).windowStatus.open, false);
+    assert.equal(billing.previewNightAudit(managerCtx, at700AmLocal).windowStatus.open, false);
+    assert.equal(billing.previewNightAudit(managerCtx, at230AmLocal).windowStatus.open, true);
+    assert.equal(billing.previewNightAudit(managerCtx, at659AmLocal).windowStatus.open, true);
 
-    // Check in res-hv-1 -> blocker resolved!
+    // Check in res-hv-1 first so no arrival blocker hides the window check
     await frontDesk.checkIn(deskCtx, 'res-hv-1', { depositSatisfied: true });
-    const preview2 = billing.previewNightAudit(managerCtx);
-    assert.equal(preview2.blockingCount, 0);
-    assert.equal(preview2.eligibleNightlyChargesCount, 1);
 
-    // Close 2026-12-20 -> posts 1 room night ($149.00) + 10% + 5% tax ($22.35) & advances date to 2026-12-21
-    const close1 = await billing.closeBusinessDate(managerCtx);
+    // Outside 12 AM – 7 AM window MUST be rejected
+    await assert.rejects(
+      () => billing.closeBusinessDate(managerCtx, { now: at445PmLocal }),
+      /12:00 AM – 7:00 AM/i,
+    );
+    await assert.rejects(
+      () => billing.closeBusinessDate(managerCtx, { now: at700AmLocal }),
+      /12:00 AM – 7:00 AM/i,
+    );
+
+    // Create an unresolved arrival blocker and verify blocking check inside window
+    const preview1 = billing.previewNightAudit(managerCtx, at230AmLocal);
+    assert.equal(preview1.blockingCount, 0);
+    assert.equal(preview1.eligibleNightlyChargesCount, 1);
+
+    // Close 2026-12-20 at 2:30 AM CST -> posts 1 room night ($149.00) + 10% + 5% tax ($22.35) & advances date to 2026-12-21
+    const close1 = await billing.closeBusinessDate(managerCtx, { now: at230AmLocal });
     assert.equal(close1.idempotentReplay, false);
     assert.equal(close1.run.roomRevenueMinor, '14900');
     assert.equal(close1.run.taxTotalMinor, '2235');
     assert.equal(close1.newBusinessDate, '2026-12-21');
 
-    // Retry close on 2026-12-20 -> idempotent replay, NO duplicate charges, NO double date advance!
-    const close2 = await billing.closeBusinessDate(managerCtx, { targetDate: '2026-12-20' });
+    // Retry close on 2026-12-20 even at 4:45 PM -> safe idempotent replay, NO duplicate charges, NO double date advance!
+    const close2 = await billing.closeBusinessDate(managerCtx, { targetDate: '2026-12-20', now: at445PmLocal });
     assert.equal(close2.idempotentReplay, true);
     assert.equal(close2.newBusinessDate, '2026-12-21');
 

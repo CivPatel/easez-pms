@@ -42,6 +42,30 @@ function csvCell(value: string | number | null | undefined): string {
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
+function getNightAuditWindowStatus(timezone: string, now: Date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(now);
+  const rawHour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+  const hour = rawHour === 24 ? 0 : rawHour;
+  const open = hour >= 0 && hour < 7;
+  const localTime24 = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  const localTimeLabel = `${h12}:${String(minute).padStart(2, '0')} ${ampm}`;
+  return {
+    open,
+    timezone,
+    localTime24,
+    localTimeLabel,
+    allowedWindow: '12:00 AM – 7:00 AM',
+  };
+}
+
 export class BillingService {
   private readonly store: MemoryStore;
 
@@ -676,10 +700,11 @@ export class BillingService {
   // FR-058 to FR-060, FR-066: Night Audit Preview, Idempotent Close & History
   // ---------------------------------------------------------------------------
 
-  previewNightAudit(ctx: AuthContext) {
+  previewNightAudit(ctx: AuthContext, now: Date = new Date()) {
     assertPermission(ctx.membership, ctx.activeProperty.id, 'night_audit.preview');
     const prop = ctx.activeProperty;
     const bDate = prop.currentBusinessDate;
+    const windowStatus = getNightAuditWindowStatus(prop.timezone, now);
     const propertyRes = Array.from(this.store.reservations.values()).filter((r) => r.propertyId === prop.id);
 
     const exceptions: NightAuditExceptionItem[] = [];
@@ -726,6 +751,7 @@ export class BillingService {
 
     return {
       businessDate: bDate,
+      windowStatus,
       alreadyClosed: Boolean(this.store.getNightAuditRunByDate(prop.id, bDate)),
       arrivalsCount: pendingArrivals.length,
       departuresCount: overdueDepartures.length,
@@ -742,7 +768,7 @@ export class BillingService {
   /**
    * FR-059: Idempotent business-date close. Retries NEVER double-post or double-advance.
    */
-  async closeBusinessDate(ctx: AuthContext, input: { overrideReason?: string; targetDate?: string } = {}) {
+  async closeBusinessDate(ctx: AuthContext, input: { overrideReason?: string; targetDate?: string; now?: Date } = {}) {
     assertPermission(ctx.membership, ctx.activeProperty.id, 'night_audit.close');
     const prop = this.store.properties.get(ctx.activeProperty.id)!;
 
@@ -758,7 +784,15 @@ export class BillingService {
         throw conflictError('DATE_MISMATCH', `Active business date is ${prop.currentBusinessDate}, not ${targetDate}.`);
       }
 
-      const preview = this.previewNightAudit(ctx);
+      const windowStatus = getNightAuditWindowStatus(prop.timezone, input.now ?? new Date());
+      if (!windowStatus.open) {
+        throw conflictError(
+          'NIGHT_AUDIT_WINDOW_CLOSED',
+          `Night audit can only run between ${windowStatus.allowedWindow} (${windowStatus.timezone}). Current local time is ${windowStatus.localTimeLabel}.`,
+        );
+      }
+
+      const preview = this.previewNightAudit(ctx, input.now ?? new Date());
       if (preview.blockingCount > 0 && !input.overrideReason?.trim()) {
         throw conflictError(
           'BLOCKING_EXCEPTIONS',
