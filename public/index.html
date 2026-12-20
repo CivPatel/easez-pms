@@ -154,6 +154,7 @@
     <section id="view-app" class="hidden">
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="frontdesk">Front Desk</button>
+        <button class="tab" data-tab="housekeeping">Housekeeping</button>
         <button class="tab" data-tab="calendar">30-Day Calendar</button>
         <button class="tab" data-tab="reservations">Reservations</button>
         <button class="tab" data-tab="guests">Guests</button>
@@ -177,6 +178,18 @@
         <div id="fd-inhouse" class="table-wrap" style="margin-bottom:14px"></div>
         <h3>Expected Departures &amp; Exceptions</h3>
         <div id="fd-departures" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-housekeeping" class="card hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px">
+          <h2 style="margin:0">Housekeeping &amp; Maintenance (FR-039–FR-047)</h2>
+          <span id="sse-badge" class="pill warn">Live updates: connecting</span>
+        </div>
+        <div id="hk-summary" class="grid" style="margin-bottom:14px"></div>
+        <h3>Cleaning Tasks</h3>
+        <div id="hk-tasks" class="table-wrap" style="margin-bottom:16px"></div>
+        <h3>Maintenance Issues &amp; Out-of-Order</h3>
+        <div id="hk-maint" class="table-wrap"></div>
       </div>
 
       <div id="tab-calendar" class="card hidden">
@@ -340,6 +353,7 @@
 
       try {
         if (tab === 'frontdesk') await loadFrontDesk();
+        if (tab === 'housekeeping') await loadHousekeeping();
         if (tab === 'calendar') await loadCalendar();
         if (tab === 'reservations') await loadReservations();
         if (tab === 'guests') await loadGuests();
@@ -357,6 +371,101 @@
         if (old) old.remove();
         target.appendChild(msg);
       }
+    }
+
+    let sseSource = null;
+    function connectLiveEvents() {
+      if (sseSource) sseSource.close();
+      if (!state.session) return;
+      const badge = document.getElementById('sse-badge');
+      sseSource = new EventSource('/api/v1/events/stream');
+      sseSource.addEventListener('connected', () => {
+        if (badge) { badge.className = 'pill ok'; badge.textContent = 'Live updates: connected'; }
+      });
+      ['room_status_changed', 'hk_task_updated', 'maintenance_updated'].forEach((evtName) => {
+        sseSource.addEventListener(evtName, () => {
+          const active = document.querySelector('.tab.active')?.dataset.tab;
+          if (active === 'housekeeping') loadHousekeeping();
+          if (active === 'rooms') loadRooms();
+        });
+      });
+      sseSource.onerror = () => {
+        if (badge) { badge.className = 'pill err'; badge.textContent = 'Live updates: reconnecting'; }
+      };
+    }
+
+    async function loadHousekeeping() {
+      const [summary, { tasks }, { issues }] = await Promise.all([
+        api('/api/v1/housekeeping/summary'),
+        api('/api/v1/housekeeping/tasks'),
+        api('/api/v1/maintenance/issues'),
+      ]);
+      document.getElementById('hk-summary').innerHTML = `
+        <div class="kpi"><div class="label">Ready to Assign</div><div class="value">${summary.rooms.ready}</div></div>
+        <div class="kpi"><div class="label">Dirty</div><div class="value">${summary.rooms.dirty}</div></div>
+        <div class="kpi"><div class="label">Cleaning</div><div class="value">${summary.rooms.cleaningInProgress}</div></div>
+        <div class="kpi"><div class="label">Clean (Inspect)</div><div class="value">${summary.rooms.clean}</div></div>
+        <div class="kpi"><div class="label">Out of Order</div><div class="value">${summary.rooms.outOfOrder}</div></div>
+        <div class="kpi"><div class="label">Open Tasks</div><div class="value">${summary.tasks.outstanding}</div></div>
+      `;
+      const canInspect = ['owner_admin', 'manager'].includes(state.session.role);
+      const canManageMaint = ['owner_admin', 'manager'].includes(state.session.role);
+      document.getElementById('hk-tasks').innerHTML = tasks.length
+        ? `<table><thead><tr><th>Room</th><th>Type</th><th>Priority</th><th>Status</th><th>Cleanliness</th><th>Assignee</th><th>Actions</th></tr></thead>
+          <tbody>${tasks.map((t) => `<tr>
+            <td><strong>#${t.roomNumber}</strong></td>
+            <td>${t.taskType}</td>
+            <td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'err' : 'warn'}">${t.priority}</span></td>
+            <td>${t.status}</td>
+            <td><span class="pill ${t.roomCleanlinessStatus === 'inspected' ? 'ok' : t.roomCleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${t.roomCleanlinessStatus}</span></td>
+            <td>${t.assigneeName ?? 'Unassigned'}</td>
+            <td>
+              ${t.status === 'assigned' || t.status === 'unassigned' ? `<button type="button" class="secondary" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','start',${t.version})">Start</button>` : ''}
+              ${t.status !== 'completed' ? `<button type="button" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','complete',${t.version})">Mark Clean</button>` : ''}
+              ${canInspect && t.roomCleanlinessStatus === 'clean' ? `<button type="button" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkInspect('${t.roomId}','${t.id}',true)">Pass</button><button type="button" class="danger" style="font-size:12px;padding:3px 7px" onclick="hkInspect('${t.roomId}','${t.id}',false)">Fail</button>` : ''}
+            </td>
+          </tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No tasks found.</p>';
+
+      document.getElementById('hk-maint').innerHTML = issues.length
+        ? `<table><thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>Room State</th><th>Action</th></tr></thead>
+          <tbody>${issues.map((m) => `<tr>
+            <td><strong>#${m.roomNumber}</strong></td>
+            <td><strong>${m.title}</strong><br><span class="muted">${m.description}</span></td>
+            <td><span class="pill ${m.priority === 'high' || m.priority === 'urgent' ? 'err' : 'warn'}">${m.priority}</span></td>
+            <td>${m.status}</td>
+            <td>${m.roomOperationalStatus} / ${m.roomCleanlinessStatus}</td>
+            <td>${canManageMaint && m.status !== 'resolved' ? `<button type="button" class="secondary" style="font-size:12px;padding:4px 8px" onclick="resolveMaint('${m.id}')">Return to Service</button>` : (m.resolutionNotes ?? '-')}</td>
+          </tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No maintenance issues logged.</p>';
+    }
+
+    async function hkProgress(taskId, action, expectedVersion) {
+      try {
+        await api(`/api/v1/housekeeping/tasks/${taskId}/progress`, { method: 'POST', body: JSON.stringify({ action, expectedVersion }) });
+        flash(action === 'start' ? 'Cleaning started.' : 'Room marked clean.');
+        await loadHousekeeping();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function hkInspect(roomId, taskId, passed) {
+      const notes = passed ? 'Passed inspection' : prompt('Why did inspection fail?');
+      if (!passed && !notes) return;
+      try {
+        await api(`/api/v1/housekeeping/rooms/${roomId}/inspect`, { method: 'POST', body: JSON.stringify({ passed, notes, taskId }) });
+        flash(passed ? 'Room marked inspected and ready.' : 'Room returned to dirty with explanation.');
+        await loadHousekeeping();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function resolveMaint(issueId) {
+      const resolutionNotes = prompt('Resolution notes (room stays dirty until cleaned & inspected):');
+      if (!resolutionNotes) return;
+      try {
+        await api(`/api/v1/maintenance/issues/${issueId}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes }) });
+        flash('Maintenance resolved; room returned to service (cleaning/inspection still required).');
+        await loadHousekeeping();
+      } catch (e) { flash(e.message, 'err'); }
     }
 
     async function loadFrontDesk() {
@@ -592,14 +701,16 @@
         });
         state.session = session;
         renderHeader();
+        connectLiveEvents();
         flash(`Signed in to ${session.activeProperty.name} as ${session.role}.`);
-        loadTab(session.role === 'housekeeping' ? 'rooms' : 'frontdesk');
+        loadTab(session.role === 'housekeeping' ? 'housekeeping' : 'frontdesk');
       } catch (e) {
         flash(e.message, 'err');
       }
     });
 
     document.getElementById('btn-sign-out').addEventListener('click', async () => {
+      if (sseSource) sseSource.close();
       await api('/api/v1/auth/sign-out', { method: 'POST' });
       state.session = null;
       renderHeader();
@@ -614,6 +725,7 @@
         });
         state.session = session;
         renderHeader();
+        connectLiveEvents();
         flash(`Switched active property to ${session.activeProperty.name}.`);
         const active = document.querySelector('.tab.active')?.dataset.tab || 'availability';
         if (active !== 'availability') await loadTab(active);
@@ -686,7 +798,7 @@
     document.getElementById('cal-type-filter').addEventListener('change', () => loadCalendar());
 
     // Resume existing session if cookie is valid
-    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); loadTab(session.role === 'housekeeping' ? 'rooms' : 'frontdesk'); }).catch(() => renderHeader());
+    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); connectLiveEvents(); loadTab(session.role === 'housekeeping' ? 'housekeeping' : 'frontdesk'); }).catch(() => renderHeader());
   </script>
 </body>
 </html>

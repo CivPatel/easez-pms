@@ -14,6 +14,7 @@
     "test:phase1": "node --experimental-strip-types --test tests/phase1.test.ts",
     "test:phase2": "node --experimental-strip-types --test tests/phase2.test.ts",
     "test:phase3": "node --experimental-strip-types --test tests/phase3.test.ts",
+    "test:phase4": "node --experimental-strip-types --test tests/phase4.test.ts",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d postgres",

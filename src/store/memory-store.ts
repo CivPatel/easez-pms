@@ -12,6 +12,7 @@ import type {
   HousekeepingTaskRecord,
   IntegrationEventRecord,
   InventoryCommitmentRecord,
+  MaintenanceIssueRecord,
   MembershipRecord,
   PasswordResetTokenRecord,
   PropertyRecord,
@@ -46,6 +47,7 @@ export class MemoryStore {
   readonly guests = new Map<string, GuestRecord>();
   readonly reservations = new Map<string, ReservationRecord>();
   readonly housekeepingTasks = new Map<string, HousekeepingTaskRecord>();
+  readonly maintenanceIssues = new Map<string, MaintenanceIssueRecord>();
 
   // Per-property monotonic sequences for unique human-readable confirmation numbers (FR-021)
   private readonly confirmationSeqs = new Map<string, number>();

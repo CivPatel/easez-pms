@@ -240,6 +240,7 @@ export interface RoomBlockRecord {
   id: string;
   propertyId: string;
   roomId: string;
+  maintenanceIssueId: string | null;
   startDate: string; // inclusive
   endDate: string;   // exclusive [start, end)
   reason: string;
@@ -248,6 +249,27 @@ export interface RoomBlockRecord {
   releasedByUserId: string | null;
   releasedAt: string | null;
   createdAt: string;
+}
+
+export type MaintenanceStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
+
+export interface MaintenanceIssueRecord {
+  id: string;
+  propertyId: string;
+  roomId: string;
+  title: string;
+  description: string;
+  priority: TaskPriority;
+  status: MaintenanceStatus;
+  removesInventory: boolean;
+  reportedByUserId: string | null;
+  assignedToUserId: string | null;
+  resolvedByUserId: string | null;
+  resolvedAt: string | null;
+  resolutionNotes: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /**

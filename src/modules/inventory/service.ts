@@ -406,6 +406,7 @@ export class InventoryService {
       id: randomUUID(),
       propertyId: ctx.activeProperty.id,
       roomId: room.id,
+      maintenanceIssueId: null,
       startDate: input.startDate,
       endDate: input.endDate,
       reason: input.reason.trim(),

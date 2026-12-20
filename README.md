@@ -12,7 +12,7 @@ Cloud-based, multi-tenant hotel property management system designed for independ
 | **Phase 1** | Identity, RBAC, property setup, room types/rooms, rates, OOO blocks, atomic availability | FR-001–019, UAT-01–02 | **Complete** |
 | **Phase 2** | Reservations, guest profiles, confirmation numbers, search, 30-day tape chart | FR-020–029, UAT-03 | **Complete** |
 | **Phase 3** | Front desk queues, walk-ins, check-in/out, exceptions, extend/shorten, room moves | FR-030–038, UAT-04 | **Complete** |
-| **Phase 4** | Housekeeping & maintenance, 3-dimension room state, mobile view, inspection | FR-039–047, UAT-05 | Planned |
+| **Phase 4** | Housekeeping & maintenance, 3-dimension room state, mobile view, inspection | FR-039–047, UAT-05 | **Complete** |
 | **Phase 5** | Guest folio, immutable ledger, payments, invoices, night audit, reports & CSV export | FR-048–066, UAT-06–07 | Planned |
 | **Phase 6** | Security/tenant tests, performance, accessibility, backup/restore drill, pilot launch | NFR-001–019, UAT-08–09 | Planned |
 

@@ -334,12 +334,32 @@ export function createSeededStore(): MemoryStore {
     });
   }
 
-  // Seed one OOO block on Room 305 for calendar visibility
+  // Seed one maintenance issue + linked OOO block on Room 305 for Phase 4 visibility
+  store.maintenanceIssues.set('maint-hv-305', {
+    id: 'maint-hv-305',
+    propertyId: PROP_HARBORVIEW_ID,
+    roomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-305`,
+    title: 'HVAC Thermostat Unresponsive',
+    description: 'Thermostat screen blank; parts ordered for replacement.',
+    priority: 'high',
+    status: 'open',
+    removesInventory: true,
+    reportedByUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004',
+    assignedToUserId: null,
+    resolvedByUserId: null,
+    resolvedAt: null,
+    resolutionNotes: null,
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+  });
+
   store.roomBlocks.set('block-hv-305', {
     id: 'block-hv-305',
     propertyId: PROP_HARBORVIEW_ID,
     roomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-305`,
-    startDate: '2026-12-21',
+    maintenanceIssueId: 'maint-hv-305',
+    startDate: '2026-12-20',
     endDate: '2026-12-23',
     reason: 'HVAC filter & thermostat replacement',
     isActive: true,
@@ -347,6 +367,48 @@ export function createSeededStore(): MemoryStore {
     releasedByUserId: null,
     releasedAt: null,
     createdAt: now,
+  });
+  const room305 = store.rooms.get(`room-${PROP_HARBORVIEW_ID.slice(0, 4)}-305`);
+  if (room305) room305.operationalStatus = 'out_of_order';
+
+  // Seed initial HK tasks (Room 104 dirty assigned to Sofia; Room 103 awaiting inspection)
+  store.housekeepingTasks.set('hk-hv-104', {
+    id: 'hk-hv-104',
+    propertyId: PROP_HARBORVIEW_ID,
+    roomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-104`,
+    taskType: 'turnover',
+    dueDate: '2026-12-20',
+    priority: 'high',
+    status: 'assigned',
+    assignedToUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004',
+    operationalNotes: 'Early check-in requested for Room 104.',
+    startedAt: null,
+    completedAt: null,
+    inspectedByUserId: null,
+    inspectedAt: null,
+    inspectionNotes: null,
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+  });
+  store.housekeepingTasks.set('hk-hv-103', {
+    id: 'hk-hv-103',
+    propertyId: PROP_HARBORVIEW_ID,
+    roomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-103`,
+    taskType: 'inspection',
+    dueDate: '2026-12-20',
+    priority: 'normal',
+    status: 'completed',
+    assignedToUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004',
+    operationalNotes: 'Cleaned and awaiting supervisor inspection.',
+    startedAt: now,
+    completedAt: now,
+    inspectedByUserId: null,
+    inspectedAt: null,
+    inspectionNotes: null,
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
   });
 
   store.appendAuditEvent({

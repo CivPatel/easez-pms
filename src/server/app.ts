@@ -10,11 +10,12 @@ import { resolve } from 'node:path';
 import { PmsError, toSafeErrorBody, validationError } from '../core/errors.ts';
 import { assertPermission, type PermissionKey, type StaffRole } from '../core/rbac.ts';
 import { FrontDeskService } from '../modules/front-desk/service.ts';
+import { HousekeepingService } from '../modules/housekeeping/service.ts';
 import { IdentityService, type AuthContext } from '../modules/identity/service.ts';
 import { InventoryService } from '../modules/inventory/service.ts';
 import { ReservationService } from '../modules/reservations/service.ts';
 import type { MemoryStore } from '../store/memory-store.ts';
-import type { BookingSource } from '../store/types.ts';
+import type { BookingSource, TaskPriority } from '../store/types.ts';
 
 const SESSION_COOKIE = 'easez_session';
 const MAX_BODY_BYTES = 1_048_576; // 1 MB safety limit
@@ -26,6 +27,7 @@ export interface AppInstance {
   readonly inventory: InventoryService;
   readonly reservations: ReservationService;
   readonly frontDesk: FrontDeskService;
+  readonly housekeeping: HousekeepingService;
 }
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -105,6 +107,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
   const inventory = new InventoryService(store);
   const reservations = new ReservationService(store, inventory);
   const frontDesk = new FrontDeskService(store, reservations);
+  const housekeeping = new HousekeepingService(store);
   const publicDir = options?.publicDir ?? resolve(process.cwd(), 'public');
 
   let cachedIndexHtml: string | null = null;
@@ -666,6 +669,133 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         return sendJson(res, 200, { timeline: frontDesk.getTimeline(ctx, fdTimelineMatch[1]!) }, correlationId);
       }
 
+      // Housekeeping & Maintenance + Live SSE Stream (FR-039 to FR-047)
+      if (method === 'GET' && path === '/api/v1/events/stream') {
+        const ctx = requireAuth(req, correlationId);
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+          'X-Correlation-Id': correlationId,
+        });
+        res.write(`event: connected\ndata: ${JSON.stringify({ propertyId: ctx.activeProperty.id })}\n\n`);
+        const unsubscribe = housekeeping.subscribe(ctx.activeProperty.id, (evt) => {
+          res.write(`event: ${evt.type}\ndata: ${JSON.stringify(evt)}\n\n`);
+        });
+        const heartbeat = setInterval(() => {
+          res.write(': keepalive\n\n');
+        }, 25_000);
+        req.on('close', () => {
+          clearInterval(heartbeat);
+          unsubscribe();
+        });
+        return;
+      }
+
+      if (method === 'GET' && path === '/api/v1/housekeeping/summary') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, housekeeping.getSummary(ctx), correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/housekeeping/tasks') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(
+          res,
+          200,
+          {
+            tasks: housekeeping.listTasks(ctx, {
+              ...(url.searchParams.get('status') ? { status: url.searchParams.get('status')! } : {}),
+              ...(url.searchParams.get('dueDate') ? { dueDate: url.searchParams.get('dueDate')! } : {}),
+              ...(url.searchParams.get('mine') === 'true' ? { mineOnly: true } : {}),
+            }),
+          },
+          correlationId,
+        );
+      }
+
+      if (method === 'POST' && path === '/api/v1/housekeeping/tasks') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const task = housekeeping.createTask(ctx, {
+          roomId: requireString(body, 'roomId'),
+          ...(typeof body.priority === 'string' ? { priority: body.priority as TaskPriority } : {}),
+          ...(typeof body.dueDate === 'string' ? { dueDate: body.dueDate } : {}),
+          ...(typeof body.assignedToUserId === 'string' ? { assignedToUserId: body.assignedToUserId } : {}),
+          ...(typeof body.operationalNotes === 'string' ? { operationalNotes: body.operationalNotes } : {}),
+        });
+        return sendJson(res, 201, { task }, correlationId);
+      }
+
+      const hkAssignMatch = path.match(/^\/api\/v1\/housekeeping\/tasks\/([^/]+)\/assign$/);
+      if (method === 'POST' && hkAssignMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const task = housekeeping.assignTask(ctx, hkAssignMatch[1]!, {
+          assignedToUserId: requireString(body, 'assignedToUserId'),
+          ...(typeof body.priority === 'string' ? { priority: body.priority as TaskPriority } : {}),
+          ...(typeof body.dueDate === 'string' ? { dueDate: body.dueDate } : {}),
+          ...(body.expectedVersion !== undefined ? { expectedVersion: Number(body.expectedVersion) } : {}),
+        });
+        return sendJson(res, 200, { task }, correlationId);
+      }
+
+      const hkProgressMatch = path.match(/^\/api\/v1\/housekeeping\/tasks\/([^/]+)\/progress$/);
+      if (method === 'POST' && hkProgressMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const task = housekeeping.updateTaskProgress(ctx, hkProgressMatch[1]!, {
+          action: requireString(body, 'action') as 'start' | 'complete',
+          expectedVersion: Number(body.expectedVersion),
+          ...(typeof body.operationalNotes === 'string' ? { operationalNotes: body.operationalNotes } : {}),
+        });
+        return sendJson(res, 200, { task }, correlationId);
+      }
+
+      const hkInspectMatch = path.match(/^\/api\/v1\/housekeeping\/rooms\/([^/]+)\/inspect$/);
+      if (method === 'POST' && hkInspectMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = housekeeping.inspectRoom(ctx, hkInspectMatch[1]!, {
+          passed: Boolean(body.passed),
+          ...(typeof body.notes === 'string' ? { notes: body.notes } : {}),
+          ...(typeof body.taskId === 'string' ? { taskId: body.taskId } : {}),
+          ...(body.expectedRoomVersion !== undefined ? { expectedRoomVersion: Number(body.expectedRoomVersion) } : {}),
+        });
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/maintenance/issues') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { issues: housekeeping.listMaintenanceIssues(ctx) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/maintenance/issues') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = housekeeping.reportMaintenanceIssue(ctx, {
+          roomId: requireString(body, 'roomId'),
+          title: requireString(body, 'title'),
+          description: requireString(body, 'description'),
+          ...(typeof body.priority === 'string' ? { priority: body.priority as TaskPriority } : {}),
+          ...(typeof body.removesInventory === 'boolean' ? { removesInventory: body.removesInventory } : {}),
+          ...(typeof body.blockStartDate === 'string' ? { blockStartDate: body.blockStartDate } : {}),
+          ...(typeof body.blockEndDate === 'string' ? { blockEndDate: body.blockEndDate } : {}),
+        });
+        return sendJson(res, 201, result, correlationId);
+      }
+
+      const maintResolveMatch = path.match(/^\/api\/v1\/maintenance\/issues\/([^/]+)\/resolve$/);
+      if (method === 'POST' && maintResolveMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = housekeeping.resolveMaintenanceAndReturnToService(
+          ctx,
+          maintResolveMatch[1]!,
+          requireString(body, 'resolutionNotes'),
+        );
+        return sendJson(res, 200, result, correlationId);
+      }
+
       // Audit events (NFR-013)
       if (method === 'GET' && path === '/api/v1/audit-events') {
         const ctx = requireAuth(req, correlationId);
@@ -686,7 +816,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
     }
   });
 
-  return { server, store, identity, inventory, reservations, frontDesk };
+  return { server, store, identity, inventory, reservations, frontDesk, housekeeping };
 }
 
 function formatAuthContext(ctx: AuthContext) {
