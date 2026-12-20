@@ -9,13 +9,14 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { PmsError, toSafeErrorBody, validationError } from '../core/errors.ts';
 import { assertPermission, type PermissionKey, type StaffRole } from '../core/rbac.ts';
+import { BillingService } from '../modules/billing/service.ts';
 import { FrontDeskService } from '../modules/front-desk/service.ts';
 import { HousekeepingService } from '../modules/housekeeping/service.ts';
 import { IdentityService, type AuthContext } from '../modules/identity/service.ts';
 import { InventoryService } from '../modules/inventory/service.ts';
 import { ReservationService } from '../modules/reservations/service.ts';
 import type { MemoryStore } from '../store/memory-store.ts';
-import type { BookingSource, TaskPriority } from '../store/types.ts';
+import type { BookingSource, PaymentMethod, PaymentStatus, TaskPriority } from '../store/types.ts';
 
 const SESSION_COOKIE = 'easez_session';
 const MAX_BODY_BYTES = 1_048_576; // 1 MB safety limit
@@ -28,6 +29,7 @@ export interface AppInstance {
   readonly reservations: ReservationService;
   readonly frontDesk: FrontDeskService;
   readonly housekeeping: HousekeepingService;
+  readonly billing: BillingService;
 }
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -108,6 +110,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
   const reservations = new ReservationService(store, inventory);
   const frontDesk = new FrontDeskService(store, reservations);
   const housekeeping = new HousekeepingService(store);
+  const billing = new BillingService(store);
   const publicDir = options?.publicDir ?? resolve(process.cwd(), 'public');
 
   let cachedIndexHtml: string | null = null;
@@ -796,6 +799,132 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         return sendJson(res, 200, result, correlationId);
       }
 
+      // Billing, Immutable Ledger, Payments, Invoices, Night Audit & Reports (FR-048 to FR-066)
+      const folioMatch = path.match(/^\/api\/v1\/folios\/([^/]+)$/);
+      if (method === 'GET' && folioMatch) {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, billing.getFolioSummary(ctx, folioMatch[1]!), correlationId);
+      }
+
+      const folioChargeMatch = path.match(/^\/api\/v1\/folios\/([^/]+)\/charges$/);
+      if (method === 'POST' && folioChargeMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const idemp = typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'].trim() : undefined;
+        const result = billing.postManualCharge(ctx, folioChargeMatch[1]!, {
+          description: requireString(body, 'description'),
+          quantity: Number(body.quantity ?? 1),
+          unitAmountMinor: Number(body.unitAmountMinor),
+          ...(typeof body.businessDate === 'string' ? { businessDate: body.businessDate } : {}),
+          ...(typeof body.applyFeeTaxes === 'boolean' ? { applyFeeTaxes: body.applyFeeTaxes } : {}),
+          ...(idemp ? { chargeKey: idemp } : {}),
+        });
+        return sendJson(res, result.duplicate ? 200 : 201, result, correlationId);
+      }
+
+      const folioPaymentMatch = path.match(/^\/api\/v1\/folios\/([^/]+)\/payments$/);
+      if (method === 'POST' && folioPaymentMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = billing.recordPayment(ctx, folioPaymentMatch[1]!, {
+          method: requireString(body, 'method') as PaymentMethod,
+          amountMinor: Number(body.amountMinor),
+          referenceNumber: requireString(body, 'referenceNumber'),
+          ...(typeof body.status === 'string' ? { status: body.status as PaymentStatus } : {}),
+          ...(typeof body.transactionDate === 'string' ? { transactionDate: body.transactionDate } : {}),
+          rawPayloadCheck: body,
+        });
+        return sendJson(res, 201, result, correlationId);
+      }
+
+      const refundMatch = path.match(/^\/api\/v1\/payments\/([^/]+)\/refund$/);
+      if (method === 'POST' && refundMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = billing.recordRefund(ctx, refundMatch[1]!, {
+          amountMinor: Number(body.amountMinor),
+          referenceNumber: requireString(body, 'referenceNumber'),
+          reason: requireString(body, 'reason'),
+          ...(typeof body.status === 'string' ? { status: body.status as PaymentStatus } : {}),
+        });
+        return sendJson(res, 201, result, correlationId);
+      }
+
+      const reverseEntryMatch = path.match(/^\/api\/v1\/folio-entries\/([^/]+)\/reverse$/);
+      if (method === 'POST' && reverseEntryMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = billing.reverseFolioEntry(ctx, reverseEntryMatch[1]!, requireString(body, 'reason'));
+        return sendJson(res, 201, result, correlationId);
+      }
+
+      const issueInvMatch = path.match(/^\/api\/v1\/folios\/([^/]+)\/invoices$/);
+      if (method === 'POST' && issueInvMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const invoice = billing.issueInvoice(ctx, issueInvMatch[1]!);
+        return sendJson(res, 201, { invoice }, correlationId);
+      }
+
+      const invHtmlMatch = path.match(/^\/invoices\/([^/]+)$/);
+      if (method === 'GET' && invHtmlMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const html = billing.renderPrintableInvoiceHtml(ctx, invHtmlMatch[1]!);
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Correlation-Id': correlationId,
+        });
+        res.end(html);
+        return;
+      }
+
+      if (method === 'GET' && path === '/api/v1/night-audit/preview') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, billing.previewNightAudit(ctx), correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/night-audit/close') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = await billing.closeBusinessDate(ctx, {
+          ...(typeof body.overrideReason === 'string' ? { overrideReason: body.overrideReason } : {}),
+          ...(typeof body.targetDate === 'string' ? { targetDate: body.targetDate } : {}),
+        });
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/night-audit/history') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { runs: billing.getNightAuditHistory(ctx) }, correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/dashboard') {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, billing.getDashboard(ctx), correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/reports/financial') {
+        const ctx = requireAuth(req, correlationId);
+        const startDate = url.searchParams.get('startDate') ?? ctx.activeProperty.currentBusinessDate;
+        const endDate = url.searchParams.get('endDate') ?? ctx.activeProperty.currentBusinessDate;
+        return sendJson(res, 200, billing.getFinancialReport(ctx, startDate, endDate), correlationId);
+      }
+
+      if (method === 'GET' && path === '/api/v1/reports/export.csv') {
+        const ctx = requireAuth(req, correlationId);
+        const startDate = url.searchParams.get('startDate') ?? ctx.activeProperty.currentBusinessDate;
+        const endDate = url.searchParams.get('endDate') ?? ctx.activeProperty.currentBusinessDate;
+        const csv = billing.exportTransactionsCsv(ctx, startDate, endDate);
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="easezpms-${ctx.activeProperty.code}-${startDate}.csv"`,
+          'X-Content-Type-Options': 'nosniff',
+          'X-Correlation-Id': correlationId,
+        });
+        res.end(csv);
+        return;
+      }
+
       // Audit events (NFR-013)
       if (method === 'GET' && path === '/api/v1/audit-events') {
         const ctx = requireAuth(req, correlationId);
@@ -816,7 +945,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
     }
   });
 
-  return { server, store, identity, inventory, reservations, frontDesk, housekeeping };
+  return { server, store, identity, inventory, reservations, frontDesk, housekeeping, billing };
 }
 
 function formatAuthContext(ctx: AuthContext) {

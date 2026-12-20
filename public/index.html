@@ -155,6 +155,9 @@
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="frontdesk">Front Desk</button>
         <button class="tab" data-tab="housekeeping">Housekeeping</button>
+        <button class="tab" data-tab="billing">Billing &amp; Folios</button>
+        <button class="tab" data-tab="nightaudit">Night Audit</button>
+        <button class="tab" data-tab="reports">Dashboard &amp; Reports</button>
         <button class="tab" data-tab="calendar">30-Day Calendar</button>
         <button class="tab" data-tab="reservations">Reservations</button>
         <button class="tab" data-tab="guests">Guests</button>
@@ -190,6 +193,40 @@
         <div id="hk-tasks" class="table-wrap" style="margin-bottom:16px"></div>
         <h3>Maintenance Issues &amp; Out-of-Order</h3>
         <div id="hk-maint" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-billing" class="card hidden">
+        <h2 style="margin-top:0">Guest Folios, Payments &amp; Invoices (FR-048–FR-055)</h2>
+        <div class="row" style="margin-bottom:14px">
+          <div class="field" style="min-width:260px"><label for="folio-res-select">Select reservation</label><select id="folio-res-select"></select></div>
+          <button type="button" onclick="loadSelectedFolio()">Open Folio</button>
+          <button type="button" class="secondary" onclick="issueFolioInvoice()">Issue Printable Invoice</button>
+        </div>
+        <div id="folio-content"><p class="muted">Select a reservation to view its immutable ledger.</p></div>
+      </div>
+
+      <div id="tab-nightaudit" class="card hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px">
+          <h2 style="margin:0">Night Audit &amp; Business-Date Close (FR-057–FR-061, FR-066)</h2>
+          <div class="row">
+            <button type="button" class="secondary" onclick="loadNightAudit()">Refresh Preview</button>
+            <button type="button" onclick="runNightAuditClose()">Close Business Date</button>
+          </div>
+        </div>
+        <div id="na-content"></div>
+      </div>
+
+      <div id="tab-reports" class="card hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px">
+          <h2 style="margin:0">Operational Dashboard &amp; Financial Reports (FR-062–FR-065)</h2>
+          <div class="row">
+            <input id="rep-start" type="date" value="2026-12-01" />
+            <input id="rep-end" type="date" value="2026-12-31" />
+            <button type="button" class="secondary" onclick="loadReports()">Refresh</button>
+            <a id="rep-csv-link" class="badge" style="background:var(--accent);color:#fff;padding:8px 12px;border-radius:6px;text-decoration:none;font-size:13px" href="/api/v1/reports/export.csv?startDate=2026-12-01&endDate=2026-12-31">Export CSV</a>
+          </div>
+        </div>
+        <div id="rep-content"></div>
       </div>
 
       <div id="tab-calendar" class="card hidden">
@@ -354,6 +391,9 @@
       try {
         if (tab === 'frontdesk') await loadFrontDesk();
         if (tab === 'housekeeping') await loadHousekeeping();
+        if (tab === 'billing') await loadBillingTab();
+        if (tab === 'nightaudit') await loadNightAudit();
+        if (tab === 'reports') await loadReports();
         if (tab === 'calendar') await loadCalendar();
         if (tab === 'reservations') await loadReservations();
         if (tab === 'guests') await loadGuests();
@@ -371,6 +411,127 @@
         if (old) old.remove();
         target.appendChild(msg);
       }
+    }
+
+    async function loadBillingTab() {
+      const { reservations } = await api('/api/v1/reservations');
+      const sel = document.getElementById('folio-res-select');
+      const prev = sel.value;
+      sel.innerHTML = reservations.map((r) => `<option value="${r.id}">${r.confirmationNumber} — ${r.guestName} (${r.status})</option>`).join('');
+      if (prev && reservations.some((r) => r.id === prev)) sel.value = prev;
+      if (reservations.length) await loadSelectedFolio();
+    }
+
+    async function loadSelectedFolio() {
+      const resId = document.getElementById('folio-res-select').value;
+      if (!resId) return;
+      const f = await api(`/api/v1/folios/${resId}`);
+      const cur = f.folio.currencyCode;
+      document.getElementById('folio-content').innerHTML = `
+        <div class="grid" style="margin-bottom:14px">
+          <div class="kpi"><div class="label">Charges</div><div class="value">${fmtMoney(f.chargesMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Taxes</div><div class="value">${fmtMoney(f.taxesMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Payments</div><div class="value">${fmtMoney(f.paymentsMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Balance Due</div><div class="value">${fmtMoney(f.balanceMinor, cur)}</div></div>
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <button type="button" class="secondary" onclick="postQuickCharge('${resId}')">+ Post Manual Charge</button>
+          <button type="button" onclick="recordQuickPayment('${resId}')">+ Record External Payment</button>
+        </div>
+        ${f.entries.length ? `<table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+          <tbody>${f.entries.map((e) => `<tr><td>${e.businessDate}</td><td><code>${e.entryType}</code></td><td>${e.description}</td><td style="text-align:right">${fmtMoney(e.amountMinor, cur)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No posted entries yet.</p>'}
+        ${f.invoices.length ? `<h3 style="margin-top:16px">Issued Invoices</h3><p>${f.invoices.map((i) => `<a href="/invoices/${i.id}" target="_blank" style="margin-right:12px"><strong>${i.invoiceNumber}</strong> (${fmtMoney(i.balanceMinor, cur)})</a>`).join('')}</p>` : ''}
+      `;
+    }
+
+    async function postQuickCharge(resId) {
+      const description = prompt('Charge description (e.g., Late Check-out Fee):');
+      if (!description) return;
+      const cents = Number(prompt('Unit amount in cents (e.g., 2500 = $25.00):', '2500'));
+      if (!cents) return;
+      try {
+        await api(`/api/v1/folios/${resId}/charges`, { method: 'POST', body: JSON.stringify({ description, quantity: 1, unitAmountMinor: cents, applyFeeTaxes: true }) });
+        flash('Charge posted to immutable ledger.');
+        await loadSelectedFolio();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function recordQuickPayment(resId) {
+      const cents = Number(prompt('Payment amount in cents (e.g., 15000 = $150.00):', '15000'));
+      if (!cents) return;
+      const referenceNumber = prompt('External receipt/terminal reference:', `TERM-${Date.now().toString().slice(-6)}`);
+      if (!referenceNumber) return;
+      try {
+        await api(`/api/v1/folios/${resId}/payments`, { method: 'POST', body: JSON.stringify({ method: 'external_card_terminal', amountMinor: cents, referenceNumber }) });
+        flash('Payment recorded (no card data stored).');
+        await loadSelectedFolio();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function issueFolioInvoice() {
+      const resId = document.getElementById('folio-res-select').value;
+      if (!resId) return;
+      try {
+        const { invoice } = await api(`/api/v1/folios/${resId}/invoices`, { method: 'POST' });
+        flash(`Issued invoice ${invoice.invoiceNumber}.`);
+        await loadSelectedFolio();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function loadNightAudit() {
+      const p = await api('/api/v1/night-audit/preview');
+      const hist = await api('/api/v1/night-audit/history').catch(() => ({ runs: [] }));
+      const cur = state.session.activeProperty.currencyCode;
+      document.getElementById('na-content').innerHTML = `
+        <div class="grid" style="margin-bottom:14px">
+          <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:17px">${p.businessDate}</div></div>
+          <div class="kpi"><div class="label">Blocking Exceptions</div><div class="value">${p.blockingCount}</div></div>
+          <div class="kpi"><div class="label">Info Exceptions</div><div class="value">${p.informationalCount}</div></div>
+          <div class="kpi"><div class="label">Nightly Charges Eligible</div><div class="value">${p.eligibleNightlyChargesCount}</div></div>
+        </div>
+        ${p.exceptions.length ? `<table><thead><tr><th>Severity</th><th>Code</th><th>Detail</th></tr></thead>
+          <tbody>${p.exceptions.map((e) => `<tr><td><span class="pill ${e.severity === 'blocking' ? 'err' : 'warn'}">${e.severity}</span></td><td><code>${e.code}</code></td><td>${e.message}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No audit exceptions pending.</p>'}
+        ${hist.runs?.length ? `<h3 style="margin-top:16px">Closed Business Dates</h3><table><thead><tr><th>Date</th><th>Occ</th><th>Room Rev</th><th>Payments</th><th>Closed By Override</th></tr></thead>
+          <tbody>${hist.runs.map((r) => `<tr><td><strong>${r.businessDate}</strong></td><td>${r.occupiedRooms}/${r.sellableRooms}</td><td>${fmtMoney(r.roomRevenueMinor, cur)}</td><td>${fmtMoney(r.paymentsCollectedMinor, cur)}</td><td>${r.overrideReason ?? '-'}</td></tr>`).join('')}</tbody></table>` : ''}
+      `;
+    }
+
+    async function runNightAuditClose() {
+      const overrideReason = prompt('Optional override reason (required only if blocking exceptions remain):') || '';
+      try {
+        const res = await api('/api/v1/night-audit/close', { method: 'POST', body: JSON.stringify(overrideReason ? { overrideReason } : {}) });
+        flash(`Closed ${res.run.businessDate}. Active business date is now ${res.newBusinessDate}.`);
+        state.session.activeProperty.currentBusinessDate = res.newBusinessDate;
+        renderHeader();
+        await loadNightAudit();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function loadReports() {
+      const s = document.getElementById('rep-start').value;
+      const e = document.getElementById('rep-end').value;
+      document.getElementById('rep-csv-link').href = `/api/v1/reports/export.csv?startDate=${s}&endDate=${e}`;
+      const dash = await api('/api/v1/dashboard');
+      const rep = await api(`/api/v1/reports/financial?startDate=${s}&endDate=${e}`).catch(() => null);
+      const cur = dash.currencyCode;
+      document.getElementById('rep-content').innerHTML = `
+        <h3>Live Dashboard (${dash.businessDate})</h3>
+        <div class="grid" style="margin-bottom:16px">
+          <div class="kpi"><div class="label">Occupancy</div><div class="value">${dash.occupancyPercent !== null ? `${dash.occupancyPercent}%` : 'N/A'}</div></div>
+          <div class="kpi"><div class="label">ADR</div><div class="value">${dash.adrMinor !== null ? fmtMoney(dash.adrMinor, cur) : 'N/A'}</div></div>
+          <div class="kpi"><div class="label">RevPAR</div><div class="value">${dash.revParMinor !== null ? fmtMoney(dash.revParMinor, cur) : 'N/A'}</div></div>
+          <div class="kpi"><div class="label">Sellable Rooms</div><div class="value">${dash.sellableRooms}</div></div>
+        </div>
+        ${rep ? `<h3>Financial Summary (${rep.startDate} → ${rep.endDate})</h3>
+        <div class="grid">
+          <div class="kpi"><div class="label">Room Revenue</div><div class="value">${fmtMoney(rep.totals.roomRevenueMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Ancillary Revenue</div><div class="value">${fmtMoney(rep.totals.ancillaryRevenueMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Taxes</div><div class="value">${fmtMoney(rep.totals.taxTotalMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Payments Collected</div><div class="value">${fmtMoney(rep.totals.paymentsCollectedMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Refunds</div><div class="value">${fmtMoney(rep.totals.refundsMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Outstanding Balance</div><div class="value">${fmtMoney(rep.totals.outstandingBalanceMinor, cur)}</div></div>
+        </div>` : '<p class="muted">Financial report requires finance/manager/owner permission.</p>'}
+      `;
     }
 
     let sseSource = null;

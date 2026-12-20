@@ -335,6 +335,121 @@ export interface RoomStatusEventRecord {
   readonly createdAt: string;
 }
 
+export type FolioEntryType =
+  | 'room_night_charge'
+  | 'manual_charge'
+  | 'tax_charge'
+  | 'cancellation_fee'
+  | 'payment'
+  | 'refund'
+  | 'adjustment'
+  | 'reversal';
+
+export type PaymentMethod = 'cash' | 'external_card_terminal' | 'bank_transfer' | 'check' | 'other';
+export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'reversed';
+
+export interface FolioRecord {
+  id: string;
+  propertyId: string;
+  reservationId: string;
+  currencyCode: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FolioEntryRecord {
+  readonly id: string;
+  readonly propertyId: string;
+  readonly folioId: string;
+  readonly entryType: FolioEntryType;
+  readonly businessDate: string;
+  readonly description: string;
+  readonly quantity: number;
+  readonly unitAmountMinor: bigint;
+  readonly amountMinor: bigint; // +debit / -credit
+  readonly currencyCode: string;
+  readonly chargeKey: string | null;
+  readonly taxRuleId: string | null;
+  readonly reversesEntryId: string | null;
+  readonly reason: string | null;
+  readonly actorUserId: string | null;
+  readonly correlationId: string | null;
+  readonly createdAt: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  propertyId: string;
+  folioId: string;
+  folioEntryId: string | null;
+  originalPaymentId: string | null;
+  isRefund: boolean;
+  method: PaymentMethod;
+  referenceNumber: string;
+  amountMinor: bigint; // positive magnitude
+  currencyCode: string;
+  status: PaymentStatus;
+  transactionDate: string;
+  reason: string | null;
+  recordedByUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InvoiceRecord {
+  readonly id: string;
+  readonly propertyId: string;
+  readonly folioId: string;
+  readonly invoiceNumber: string;
+  readonly issuedBusinessDate: string;
+  readonly currencyCode: string;
+  readonly subtotalMinor: bigint;
+  readonly taxTotalMinor: bigint;
+  readonly totalChargesMinor: bigint;
+  readonly totalPaymentsMinor: bigint;
+  readonly balanceMinor: bigint;
+  readonly lineItems: readonly {
+    readonly description: string;
+    readonly entryType: FolioEntryType;
+    readonly businessDate: string;
+    readonly amountMinor: string;
+  }[];
+  readonly issuedByUserId: string | null;
+  readonly issuedAt: string;
+}
+
+export interface NightAuditExceptionItem {
+  readonly code: string;
+  readonly severity: 'blocking' | 'informational';
+  readonly message: string;
+  readonly entityType: string;
+  readonly entityId: string;
+}
+
+export interface NightAuditRunRecord {
+  readonly id: string;
+  readonly propertyId: string;
+  readonly businessDate: string;
+  readonly status: 'completed';
+  readonly sellableRooms: number;
+  readonly occupiedRooms: number;
+  readonly arrivalsCount: number;
+  readonly departuresCount: number;
+  readonly noShowsCount: number;
+  readonly postedRoomChargesCount: number;
+  readonly roomRevenueMinor: bigint;
+  readonly ancillaryRevenueMinor: bigint;
+  readonly taxTotalMinor: bigint;
+  readonly paymentsCollectedMinor: bigint;
+  readonly refundsMinor: bigint;
+  readonly outstandingBalanceMinor: bigint;
+  readonly currencyCode: string;
+  readonly exceptions: readonly NightAuditExceptionItem[];
+  readonly overrideReason: string | null;
+  readonly closedByUserId: string;
+  readonly completedAt: string;
+}
+
 export interface AuditEventRecord {
   readonly id: string;
   readonly propertyId: string | null;

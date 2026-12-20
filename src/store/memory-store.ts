@@ -8,13 +8,18 @@
 import { randomUUID } from 'node:crypto';
 import type {
   AuditEventRecord,
+  FolioEntryRecord,
+  FolioRecord,
   GuestRecord,
   HousekeepingTaskRecord,
   IntegrationEventRecord,
   InventoryCommitmentRecord,
+  InvoiceRecord,
   MaintenanceIssueRecord,
   MembershipRecord,
+  NightAuditRunRecord,
   PasswordResetTokenRecord,
+  PaymentRecord,
   PropertyRecord,
   RateOverrideRecord,
   RatePlanDateRecord,
@@ -48,15 +53,21 @@ export class MemoryStore {
   readonly reservations = new Map<string, ReservationRecord>();
   readonly housekeepingTasks = new Map<string, HousekeepingTaskRecord>();
   readonly maintenanceIssues = new Map<string, MaintenanceIssueRecord>();
+  readonly folios = new Map<string, FolioRecord>();
+  readonly payments = new Map<string, PaymentRecord>();
 
-  // Per-property monotonic sequences for unique human-readable confirmation numbers (FR-021)
+  // Per-property monotonic sequences for unique human-readable numbers (FR-021, FR-055)
   private readonly confirmationSeqs = new Map<string, number>();
+  private readonly invoiceSeqs = new Map<string, number>();
 
   // Strictly append-only collections (immutable entries)
   private readonly _rateOverrides: RateOverrideRecord[] = [];
   private readonly _rateSnapshots: ReservationRateSnapshotRecord[] = [];
   private readonly _reservationEvents: ReservationStatusEventRecord[] = [];
   private readonly _roomStatusEvents: RoomStatusEventRecord[] = [];
+  private readonly _folioEntries: FolioEntryRecord[] = [];
+  private readonly _invoices: InvoiceRecord[] = [];
+  private readonly _nightAuditRuns: NightAuditRunRecord[] = [];
   private readonly _integrationEvents: IntegrationEventRecord[] = [];
   private readonly _auditEvents: AuditEventRecord[] = [];
 
@@ -128,6 +139,89 @@ export class MemoryStore {
     });
     this._roomStatusEvents.push(entry);
     return entry;
+  }
+
+  nextInvoiceNumber(propertyId: string, propertyCode: string, year: string): string {
+    const current = this.invoiceSeqs.get(propertyId) ?? 1000;
+    const next = current + 1;
+    this.invoiceSeqs.set(propertyId, next);
+    return `INV-${propertyCode.slice(0, 2).toUpperCase()}-${year}-${next}`;
+  }
+
+  /**
+   * Append-only financial ledger insert (FR-049, FR-053, BR-005).
+   * Enforces unique (propertyId, chargeKey) idempotency when chargeKey is provided.
+   */
+  appendFolioEntry(entry: Omit<FolioEntryRecord, 'id' | 'createdAt'>): { entry: FolioEntryRecord; duplicate: boolean } {
+    if (entry.chargeKey !== null) {
+      const existing = this._folioEntries.find(
+        (e) => e.propertyId === entry.propertyId && e.chargeKey === entry.chargeKey,
+      );
+      if (existing) return { entry: existing, duplicate: true };
+    }
+    const frozen: FolioEntryRecord = Object.freeze({
+      ...entry,
+      id: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    this._folioEntries.push(frozen);
+    return { entry: frozen, duplicate: false };
+  }
+
+  getFolioEntries(propertyId: string, folioId: string): readonly FolioEntryRecord[] {
+    return this._folioEntries.filter((e) => e.propertyId === propertyId && e.folioId === folioId);
+  }
+
+  getFolioEntriesByDateRange(propertyId: string, startDate: string, endDate: string): readonly FolioEntryRecord[] {
+    return this._folioEntries.filter(
+      (e) => e.propertyId === propertyId && e.businessDate >= startDate && e.businessDate <= endDate,
+    );
+  }
+
+  getAllFolioEntriesForProperty(propertyId: string): readonly FolioEntryRecord[] {
+    return this._folioEntries.filter((e) => e.propertyId === propertyId);
+  }
+
+  appendInvoice(invoice: Omit<InvoiceRecord, 'id' | 'issuedAt'>): InvoiceRecord {
+    const frozen: InvoiceRecord = Object.freeze({
+      ...invoice,
+      lineItems: Object.freeze(invoice.lineItems.map((li) => Object.freeze({ ...li }))),
+      id: randomUUID(),
+      issuedAt: new Date().toISOString(),
+    });
+    this._invoices.push(frozen);
+    return frozen;
+  }
+
+  getInvoice(propertyId: string, invoiceId: string): InvoiceRecord | undefined {
+    return this._invoices.find((i) => i.propertyId === propertyId && i.id === invoiceId);
+  }
+
+  getInvoicesForFolio(propertyId: string, folioId: string): readonly InvoiceRecord[] {
+    return this._invoices.filter((i) => i.propertyId === propertyId && i.folioId === folioId);
+  }
+
+  appendNightAuditRun(run: Omit<NightAuditRunRecord, 'id' | 'completedAt'>): { run: NightAuditRunRecord; alreadyClosed: boolean } {
+    const existing = this._nightAuditRuns.find(
+      (r) => r.propertyId === run.propertyId && r.businessDate === run.businessDate,
+    );
+    if (existing) return { run: existing, alreadyClosed: true };
+    const frozen: NightAuditRunRecord = Object.freeze({
+      ...run,
+      exceptions: Object.freeze(run.exceptions.map((e) => Object.freeze({ ...e }))),
+      id: randomUUID(),
+      completedAt: new Date().toISOString(),
+    });
+    this._nightAuditRuns.push(frozen);
+    return { run: frozen, alreadyClosed: false };
+  }
+
+  getNightAuditRuns(propertyId: string): readonly NightAuditRunRecord[] {
+    return this._nightAuditRuns.filter((r) => r.propertyId === propertyId).slice().reverse();
+  }
+
+  getNightAuditRunByDate(propertyId: string, businessDate: string): NightAuditRunRecord | undefined {
+    return this._nightAuditRuns.find((r) => r.propertyId === propertyId && r.businessDate === businessDate);
   }
 
   getRoomStatusEvents(propertyId: string, roomId: string): readonly RoomStatusEventRecord[] {
