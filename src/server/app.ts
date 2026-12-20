@@ -11,7 +11,9 @@ import { PmsError, toSafeErrorBody, validationError } from '../core/errors.ts';
 import { assertPermission, type PermissionKey, type StaffRole } from '../core/rbac.ts';
 import { IdentityService, type AuthContext } from '../modules/identity/service.ts';
 import { InventoryService } from '../modules/inventory/service.ts';
+import { ReservationService } from '../modules/reservations/service.ts';
 import type { MemoryStore } from '../store/memory-store.ts';
+import type { BookingSource } from '../store/types.ts';
 
 const SESSION_COOKIE = 'easez_session';
 const MAX_BODY_BYTES = 1_048_576; // 1 MB safety limit
@@ -21,6 +23,7 @@ export interface AppInstance {
   readonly store: MemoryStore;
   readonly identity: IdentityService;
   readonly inventory: InventoryService;
+  readonly reservations: ReservationService;
 }
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -98,6 +101,7 @@ function requireString(obj: Record<string, unknown>, key: string): string {
 export function createApp(store: MemoryStore, options?: { publicDir?: string }): AppInstance {
   const identity = new IdentityService(store);
   const inventory = new InventoryService(store);
+  const reservations = new ReservationService(store, inventory);
   const publicDir = options?.publicDir ?? resolve(process.cwd(), 'public');
 
   let cachedIndexHtml: string | null = null;
@@ -412,6 +416,177 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         return sendJson(res, 201, { commitment }, correlationId);
       }
 
+      // Guests (FR-026, FR-027, FR-028)
+      if (method === 'GET' && path === '/api/v1/guests') {
+        const ctx = requireAuth(req, correlationId);
+        const q = url.searchParams.get('q') ?? '';
+        return sendJson(res, 200, { guests: reservations.searchGuests(ctx, q) }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/guests') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = reservations.createGuest(ctx, {
+          firstName: requireString(body, 'firstName'),
+          lastName: requireString(body, 'lastName'),
+          email: typeof body.email === 'string' ? body.email : null,
+          phone: typeof body.phone === 'string' ? body.phone : null,
+          city: typeof body.city === 'string' ? body.city : null,
+          stateRegion: typeof body.stateRegion === 'string' ? body.stateRegion : null,
+          notes: typeof body.notes === 'string' ? body.notes : null,
+        });
+        return sendJson(res, 201, result, correlationId);
+      }
+
+      const guestPatchMatch = path.match(/^\/api\/v1\/guests\/([^/]+)$/);
+      if (method === 'PATCH' && guestPatchMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const guest = reservations.updateGuest(ctx, guestPatchMatch[1]!, body);
+        return sendJson(res, 200, { guest }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/guests/merge') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = reservations.mergeGuests(
+          ctx,
+          requireString(body, 'sourceGuestId'),
+          requireString(body, 'targetGuestId'),
+          requireString(body, 'reason'),
+        );
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      // Reservations (FR-020 to FR-029)
+      if (method === 'GET' && path === '/api/v1/reservations') {
+        const ctx = requireAuth(req, correlationId);
+        const list = reservations.searchReservations(ctx, {
+          ...(url.searchParams.get('q') ? { query: url.searchParams.get('q')! } : {}),
+          ...(url.searchParams.get('status') ? { status: url.searchParams.get('status')! } : {}),
+          ...(url.searchParams.get('checkIn') ? { checkInDate: url.searchParams.get('checkIn')! } : {}),
+        });
+        return sendJson(res, 200, { reservations: list }, correlationId);
+      }
+
+      if (method === 'POST' && path === '/api/v1/reservations') {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const guestObj = typeof body.guest === 'object' && body.guest !== null ? (body.guest as Record<string, unknown>) : undefined;
+        const result = await reservations.createReservation(ctx, {
+          ...(typeof body.guestId === 'string' && body.guestId.trim() ? { guestId: body.guestId.trim() } : {}),
+          ...(guestObj
+            ? {
+                guest: {
+                  firstName: requireString(guestObj, 'firstName'),
+                  lastName: requireString(guestObj, 'lastName'),
+                  email: typeof guestObj.email === 'string' ? guestObj.email : null,
+                  phone: typeof guestObj.phone === 'string' ? guestObj.phone : null,
+                },
+              }
+            : {}),
+          roomTypeId: requireString(body, 'roomTypeId'),
+          ...(typeof body.ratePlanId === 'string' && body.ratePlanId ? { ratePlanId: body.ratePlanId } : {}),
+          ...(typeof body.assignedRoomId === 'string' && body.assignedRoomId ? { assignedRoomId: body.assignedRoomId } : {}),
+          checkInDate: requireString(body, 'checkInDate'),
+          checkOutDate: requireString(body, 'checkOutDate'),
+          adults: Number(body.adults ?? 2),
+          children: Number(body.children ?? 0),
+          bookingSource: (typeof body.bookingSource === 'string' ? body.bookingSource : 'direct') as BookingSource,
+          ...(typeof body.specialRequests === 'string' ? { specialRequests: body.specialRequests } : {}),
+          ...(typeof body.internalNotes === 'string' ? { internalNotes: body.internalNotes } : {}),
+          ...(typeof body.sendEmailConfirmation === 'boolean' ? { sendEmailConfirmation: body.sendEmailConfirmation } : {}),
+        });
+        return sendJson(res, 201, result, correlationId);
+      }
+
+      const resConfHtmlMatch = path.match(/^\/reservations\/([^/]+)\/confirmation$/);
+      if (method === 'GET' && resConfHtmlMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const html = reservations.renderPrintableConfirmationHtml(ctx, resConfHtmlMatch[1]!);
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Correlation-Id': correlationId,
+        });
+        res.end(html);
+        return;
+      }
+
+      const resDetailMatch = path.match(/^\/api\/v1\/reservations\/([^/]+)$/);
+      if (method === 'GET' && resDetailMatch) {
+        const ctx = requireAuth(req, correlationId);
+        return sendJson(res, 200, { reservation: reservations.getReservation(ctx, resDetailMatch[1]!) }, correlationId);
+      }
+      if (method === 'PATCH' && resDetailMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const result = await reservations.modifyReservation(ctx, resDetailMatch[1]!, {
+          expectedVersion: Number(body.expectedVersion),
+          ...(typeof body.checkInDate === 'string' ? { checkInDate: body.checkInDate } : {}),
+          ...(typeof body.checkOutDate === 'string' ? { checkOutDate: body.checkOutDate } : {}),
+          ...(typeof body.roomTypeId === 'string' ? { roomTypeId: body.roomTypeId } : {}),
+          ...(body.adults !== undefined ? { adults: Number(body.adults) } : {}),
+          ...(body.children !== undefined ? { children: Number(body.children) } : {}),
+          ...(body.assignedRoomId !== undefined ? { assignedRoomId: body.assignedRoomId as string | null } : {}),
+          ...(body.specialRequests !== undefined ? { specialRequests: body.specialRequests as string | null } : {}),
+          ...(body.internalNotes !== undefined ? { internalNotes: body.internalNotes as string | null } : {}),
+        });
+        return sendJson(res, 200, result, correlationId);
+      }
+
+      const resCancelMatch = path.match(/^\/api\/v1\/reservations\/([^/]+)\/cancel$/);
+      if (method === 'POST' && resCancelMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const reservation = reservations.cancelReservation(
+          ctx,
+          resCancelMatch[1]!,
+          requireString(body, 'reason'),
+          Boolean(body.applyPolicyFee),
+        );
+        return sendJson(res, 200, { reservation }, correlationId);
+      }
+
+      const resNoShowMatch = path.match(/^\/api\/v1\/reservations\/([^/]+)\/no-show$/);
+      if (method === 'POST' && resNoShowMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const reservation = reservations.markNoShow(
+          ctx,
+          resNoShowMatch[1]!,
+          typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim() : 'Guest did not arrive',
+        );
+        return sendJson(res, 200, { reservation }, correlationId);
+      }
+
+      const resReinstateMatch = path.match(/^\/api\/v1\/reservations\/([^/]+)\/reinstate$/);
+      if (method === 'POST' && resReinstateMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const reservation = await reservations.reinstateReservation(ctx, resReinstateMatch[1]!, requireString(body, 'reason'));
+        return sendJson(res, 200, { reservation }, correlationId);
+      }
+
+      const resEmailMatch = path.match(/^\/api\/v1\/reservations\/([^/]+)\/send-confirmation$/);
+      if (method === 'POST' && resEmailMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const delivery = reservations.sendConfirmationEmail(ctx, resEmailMatch[1]!);
+        return sendJson(res, 200, { delivery }, correlationId);
+      }
+
+      // 30-Day Room Availability Calendar (FR-015, NFR-006)
+      if (method === 'GET' && path === '/api/v1/calendar') {
+        const ctx = requireAuth(req, correlationId);
+        const cal = reservations.getRoomCalendar(ctx, {
+          ...(url.searchParams.get('startDate') ? { startDate: url.searchParams.get('startDate')! } : {}),
+          ...(url.searchParams.get('days') ? { days: Number(url.searchParams.get('days')) } : {}),
+          ...(url.searchParams.get('roomTypeId') ? { roomTypeId: url.searchParams.get('roomTypeId')! } : {}),
+          ...(url.searchParams.get('status') ? { status: url.searchParams.get('status')! } : {}),
+        });
+        return sendJson(res, 200, cal, correlationId);
+      }
+
       // Audit events (NFR-013)
       if (method === 'GET' && path === '/api/v1/audit-events') {
         const ctx = requireAuth(req, correlationId);
@@ -432,7 +607,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
     }
   });
 
-  return { server, store, identity, inventory };
+  return { server, store, identity, inventory, reservations };
 }
 
 function formatAuthContext(ctx: AuthContext) {

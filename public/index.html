@@ -71,6 +71,14 @@
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .tab { background: #fff; color: var(--ink); border: 1px solid var(--border); }
     .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .cal-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .cal-table { border-collapse: collapse; font-size: 11.5px; min-width: 1100px; }
+    .cal-table th, .cal-table td { border: 1px solid #e5eaf1; padding: 4px 5px; text-align: center; white-space: nowrap; }
+    .cal-table th.room-col, .cal-table td.room-col { position: sticky; left: 0; background: #fafbfd; z-index: 2; text-align: left; min-width: 96px; font-weight: 600; }
+    .cell-stay { background: #dbeafe; color: #1e3a8a; font-weight: 600; }
+    .cell-ooo { background: #fee2e2; color: #991b1b; font-weight: 600; }
+    .cell-free { background: #ffffff; color: #94a3b8; }
+    .cal-type-row td { background: #f1f5f9; font-weight: 600; color: #0f4c81; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
     th { font-size: 12px; text-transform: uppercase; color: var(--muted); }
@@ -145,7 +153,10 @@
     <!-- Authenticated Console -->
     <section id="view-app" class="hidden">
       <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="availability">Availability &amp; Quotes</button>
+        <button class="tab active" data-tab="calendar">30-Day Calendar</button>
+        <button class="tab" data-tab="reservations">Reservations</button>
+        <button class="tab" data-tab="guests">Guests</button>
+        <button class="tab" data-tab="availability">Availability &amp; Quotes</button>
         <button class="tab" data-tab="rooms">Rooms &amp; Readiness</button>
         <button class="tab" data-tab="rates">Rate Plans</button>
         <button class="tab" data-tab="setup">Property Setup</button>
@@ -153,7 +164,54 @@
         <button class="tab" data-tab="audit">Audit Log</button>
       </div>
 
-      <div id="tab-availability" class="card">
+      <div id="tab-calendar" class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px">
+          <h2 style="margin:0">30-Day Room Availability Calendar (FR-015)</h2>
+          <div class="row">
+            <select id="cal-type-filter" aria-label="Filter by room type"><option value="">All room types</option></select>
+            <input id="cal-start" type="date" value="2026-12-20" />
+            <button type="button" onclick="loadCalendar()">Refresh</button>
+          </div>
+        </div>
+        <div id="cal-summary" class="grid" style="margin-bottom:12px"></div>
+        <div id="cal-grid" class="cal-wrap"><p class="muted" style="padding:12px">Loading calendar...</p></div>
+      </div>
+
+      <div id="tab-reservations" class="card hidden">
+        <h2 style="margin-top:0">Reservations &amp; Bookings (FR-020–FR-029)</h2>
+        <form id="res-create-form" class="card" style="background:#fafbfd; margin-bottom:16px">
+          <div class="muted" style="margin-bottom:8px"><strong>New Reservation / Walk-In</strong></div>
+          <div class="row">
+            <div class="field"><label for="res-fn">First name</label><input id="res-fn" required /></div>
+            <div class="field"><label for="res-ln">Last name</label><input id="res-ln" required /></div>
+            <div class="field"><label for="res-email">Email</label><input id="res-email" type="email" /></div>
+            <div class="field"><label for="res-phone">Phone</label><input id="res-phone" /></div>
+            <div class="field"><label for="res-rt">Room type</label><select id="res-rt" required></select></div>
+            <div class="field"><label for="res-in">Check-in</label><input id="res-in" type="date" value="2026-12-23" required /></div>
+            <div class="field"><label for="res-out">Check-out</label><input id="res-out" type="date" value="2026-12-26" required /></div>
+            <div class="field" style="min-width:80px"><label for="res-adults">Adults</label><input id="res-adults" type="number" min="1" max="6" value="2" required /></div>
+            <div class="field"><label for="res-source">Source</label><select id="res-source"><option value="direct">Direct</option><option value="phone">Phone</option><option value="walk_in">Walk-in</option></select></div>
+            <button type="submit">Create Booking</button>
+          </div>
+        </form>
+        <form id="res-search-form" class="row" style="margin-bottom:12px">
+          <div class="field" style="min-width:240px"><label for="res-q">Search guest, conf #, room</label><input id="res-q" placeholder="HA-2026-1001 or Rostova" /></div>
+          <div class="field"><label for="res-status">Status</label><select id="res-status"><option value="">All</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="cancelled">Cancelled</option><option value="no_show">No-show</option></select></div>
+          <button type="submit" class="secondary">Search</button>
+        </form>
+        <div id="res-table" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-guests" class="card hidden">
+        <h2 style="margin-top:0">Guest Profiles &amp; Duplicate Detection (FR-026–FR-028)</h2>
+        <form id="guest-search-form" class="row" style="margin-bottom:12px">
+          <div class="field" style="min-width:240px"><label for="guest-q">Search guests</label><input id="guest-q" placeholder="Name, email, or phone" /></div>
+          <button type="submit" class="secondary">Search</button>
+        </form>
+        <div id="guests-table" class="table-wrap"></div>
+      </div>
+
+      <div id="tab-availability" class="card hidden">
         <h2 style="margin-top:0">Availability Search &amp; Rate Quote (FR-012, FR-016)</h2>
         <form id="avail-form" class="row" style="margin-bottom:14px">
           <div class="field"><label for="av-in">Check-in</label><input id="av-in" type="date" value="2026-12-23" required /></div>
@@ -266,6 +324,9 @@
       document.querySelectorAll('[id^="tab-"]').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
 
       try {
+        if (tab === 'calendar') await loadCalendar();
+        if (tab === 'reservations') await loadReservations();
+        if (tab === 'guests') await loadGuests();
         if (tab === 'rooms') await loadRooms();
         if (tab === 'rates') await loadRates();
         if (tab === 'setup') await loadSetup();
@@ -280,6 +341,98 @@
         if (old) old.remove();
         target.appendChild(msg);
       }
+    }
+
+    async function loadRoomTypeDropdowns() {
+      try {
+        const { roomTypes } = await api('/api/v1/room-types');
+        const resSel = document.getElementById('res-rt');
+        const calSel = document.getElementById('cal-type-filter');
+        const prevCal = calSel.value;
+        resSel.innerHTML = roomTypes.map((rt) => `<option value="${rt.id}">${rt.name} (${rt.code})</option>`).join('');
+        calSel.innerHTML = `<option value="">All room types</option>` + roomTypes.map((rt) => `<option value="${rt.id}">${rt.name}</option>`).join('');
+        calSel.value = prevCal;
+      } catch { /* role may lack inventory.read */ }
+    }
+
+    async function loadCalendar() {
+      await loadRoomTypeDropdowns();
+      const startDate = document.getElementById('cal-start').value;
+      const roomTypeId = document.getElementById('cal-type-filter').value;
+      const qs = new URLSearchParams({ startDate, days: '30', ...(roomTypeId ? { roomTypeId } : {}) });
+      const cal = await api(`/api/v1/calendar?${qs.toString()}`);
+
+      document.getElementById('cal-summary').innerHTML = `
+        <div class="kpi"><div class="label">Window</div><div class="value" style="font-size:15px">${cal.startDate} (${cal.days}d)</div></div>
+        <div class="kpi"><div class="label">Arrivals on Start Date</div><div class="value">${cal.arrivalsCount}</div></div>
+        <div class="kpi"><div class="label">Departures on Start Date</div><div class="value">${cal.departuresCount}</div></div>
+        <div class="kpi"><div class="label">Rooms Shown</div><div class="value">${cal.rooms.length}</div></div>
+      `;
+
+      const head = `<tr><th class="room-col">Room / Type</th>${cal.dates.map((d) => `<th>${d.slice(5)}</th>`).join('')}</tr>`;
+      const availRows = cal.availabilityByType.map((t) =>
+        `<tr class="cal-type-row"><td class="room-col">${t.code} (${t.totalRooms})</td>${t.daily.map((x) => `<td>${x.sellable}</td>`).join('')}</tr>`,
+      ).join('');
+      const roomRows = cal.rooms.map((r) => {
+        const cells = cal.dates.map((d) => {
+          const blk = r.blocks.find((b) => b.startDate <= d && d < b.endDate);
+          if (blk) return `<td class="cell-ooo" title="${blk.reason}">OOO</td>`;
+          const stay = r.stays.find((s) => s.checkInDate <= d && d < s.checkOutDate);
+          if (stay) return `<td class="cell-stay" title="${stay.confirmationNumber} — ${stay.guestName}">${stay.guestName.split(' ')[0].slice(0, 5)}</td>`;
+          return `<td class="cell-free">·</td>`;
+        }).join('');
+        return `<tr><td class="room-col">${r.roomNumber} <span class="muted" style="font-size:10px">${r.roomTypeCode}</span></td>${cells}</tr>`;
+      }).join('');
+      document.getElementById('cal-grid').innerHTML = `<table class="cal-table"><thead>${head}</thead><tbody>${availRows}${roomRows}</tbody></table>`;
+    }
+
+    async function loadReservations() {
+      await loadRoomTypeDropdowns();
+      const q = document.getElementById('res-q').value.trim();
+      const status = document.getElementById('res-status').value;
+      const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) });
+      const { reservations } = await api(`/api/v1/reservations?${qs.toString()}`);
+      const cur = state.session.activeProperty.currencyCode;
+      document.getElementById('res-table').innerHTML = reservations.length
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Dates</th><th>Room Type / #</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${reservations.map((r) => `<tr>
+            <td><strong>${r.confirmationNumber}</strong></td>
+            <td>${r.guestName}<br><span class="muted">${r.guestEmail ?? ''}</span></td>
+            <td>${r.checkInDate} → ${r.checkOutDate}</td>
+            <td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td>
+            <td>${fmtMoney(r.quotedTotalMinor, cur)}</td>
+            <td><span class="pill ${r.status === 'confirmed' ? 'ok' : r.status === 'cancelled' || r.status === 'no_show' ? 'err' : 'warn'}">${r.status}</span></td>
+            <td>
+              <a href="/reservations/${r.id}/confirmation" target="_blank" style="font-size:12px;margin-right:6px">Print</a>
+              ${r.status === 'confirmed' ? `<button type="button" class="secondary" style="font-size:12px;padding:3px 7px" onclick="cancelRes('${r.id}')">Cancel</button>` : ''}
+            </td>
+          </tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No matching reservations found.</p>';
+    }
+
+    async function cancelRes(id) {
+      const reason = prompt('Cancellation reason:');
+      if (!reason) return;
+      try {
+        await api(`/api/v1/reservations/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason, applyPolicyFee: false }) });
+        flash('Reservation cancelled and inventory released.');
+        await loadReservations();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function loadGuests() {
+      const q = document.getElementById('guest-q').value.trim();
+      const { guests } = await api(`/api/v1/guests${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+      document.getElementById('guests-table').innerHTML = guests.length
+        ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Stays</th><th>Duplicates</th></tr></thead>
+          <tbody>${guests.map((g) => `<tr>
+            <td><strong>${g.firstName} ${g.lastName}</strong></td>
+            <td>${g.email ?? '-'}</td>
+            <td>${g.phone ?? '-'}</td>
+            <td>${g.stayCount}</td>
+            <td>${g.potentialDuplicates > 0 ? `<span class="pill warn">${g.potentialDuplicates} possible match</span>` : '<span class="pill ok">Unique</span>'}</td>
+          </tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No guest profiles found.</p>';
     }
 
     async function loadRooms() {
@@ -369,6 +522,7 @@
         state.session = session;
         renderHeader();
         flash(`Signed in to ${session.activeProperty.name} as ${session.role}.`);
+        loadTab('calendar');
       } catch (e) {
         flash(e.message, 'err');
       }
@@ -429,8 +583,39 @@
       }
     });
 
+    document.getElementById('res-create-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        const res = await api('/api/v1/reservations', {
+          method: 'POST',
+          body: JSON.stringify({
+            guest: {
+              firstName: document.getElementById('res-fn').value.trim(),
+              lastName: document.getElementById('res-ln').value.trim(),
+              email: document.getElementById('res-email').value.trim() || null,
+              phone: document.getElementById('res-phone').value.trim() || null,
+            },
+            roomTypeId: document.getElementById('res-rt').value,
+            checkInDate: document.getElementById('res-in').value,
+            checkOutDate: document.getElementById('res-out').value,
+            adults: Number(document.getElementById('res-adults').value),
+            bookingSource: document.getElementById('res-source').value,
+            sendEmailConfirmation: true,
+          }),
+        });
+        const dupNote = res.duplicateWarnings?.length ? ` (${res.duplicateWarnings.length} duplicate guest warning)` : '';
+        flash(`Booked ${res.reservation.confirmationNumber}${dupNote}.`);
+        ev.target.reset();
+        await loadReservations();
+      } catch (e) { flash(e.message, 'err'); }
+    });
+
+    document.getElementById('res-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); loadReservations(); });
+    document.getElementById('guest-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); loadGuests(); });
+    document.getElementById('cal-type-filter').addEventListener('change', () => loadCalendar());
+
     // Resume existing session if cookie is valid
-    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); }).catch(() => renderHeader());
+    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); loadTab('calendar'); }).catch(() => renderHeader());
   </script>
 </body>
 </html>

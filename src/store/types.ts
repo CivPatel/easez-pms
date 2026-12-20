@@ -4,9 +4,101 @@
  * MemoryStore in production without modifying domain logic.
  */
 
-import type { CleanlinessStatus, OccupancyStatus, OperationalStatus } from '../core/inventory.ts';
+import type { CleanlinessStatus, OccupancyStatus, OperationalStatus, ReservationStatus } from '../core/inventory.ts';
 import type { RoundingMode, TaxMode } from '../core/money.ts';
 import type { PermissionKey, StaffRole } from '../core/rbac.ts';
+
+export type BookingSource = 'direct' | 'phone' | 'walk_in';
+
+export interface GuestRecord {
+  id: string;
+  propertyId: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  addressLine1: string | null;
+  city: string | null;
+  stateRegion: string | null;
+  postalCode: string | null;
+  countryCode: string | null;
+  notes: string | null;
+  mergedIntoGuestId: string | null; // FR-028 non-destructive merge
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReservationRecord {
+  id: string;
+  propertyId: string;
+  confirmationNumber: string; // FR-021 property-unique
+  guestId: string;
+  roomTypeId: string;
+  ratePlanId: string;
+  assignedRoomId: string | null;
+  status: ReservationStatus;
+  checkInDate: string;  // BR-001 arrival-inclusive
+  checkOutDate: string; // BR-001 departure-exclusive
+  adults: number;
+  children: number;
+  bookingSource: BookingSource;
+  currencyCode: string;
+  quotedSubtotalMinor: bigint;
+  quotedTaxTotalMinor: bigint;
+  quotedTotalMinor: bigint;
+  depositRequiredMinor: bigint;
+  assessedFeeMinor: bigint; // cancellation / no-show fee (FR-023, FR-024)
+  specialRequests: string | null;
+  internalNotes: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  noShowAt: string | null;
+  createdByUserId: string | null;
+  version: number; // BR-007 optimistic concurrency
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReservationRateSnapshotRecord {
+  readonly id: string;
+  readonly propertyId: string;
+  readonly reservationId: string;
+  readonly stayDate: string;
+  readonly originalRateMinor: bigint;
+  readonly effectiveRateMinor: bigint;
+  readonly currencyCode: string;
+  readonly overrideReason: string | null;
+  readonly overrideByUserId: string | null;
+  readonly snapshotVersion: number;
+  readonly isCurrent: boolean;
+  readonly createdAt: string;
+}
+
+export interface ReservationStatusEventRecord {
+  readonly id: string;
+  readonly propertyId: string;
+  readonly reservationId: string;
+  readonly eventType: string;
+  readonly fromStatus: ReservationStatus | null;
+  readonly toStatus: ReservationStatus | null;
+  readonly reason: string | null;
+  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly actorUserId: string | null;
+  readonly correlationId: string | null;
+  readonly createdAt: string;
+}
+
+export interface IntegrationEventRecord {
+  readonly id: string;
+  readonly propertyId: string;
+  readonly provider: 'email' | 'payment_processor' | 'ota';
+  readonly direction: 'outbound' | 'inbound';
+  readonly eventType: string;
+  readonly status: 'pending' | 'delivered' | 'simulated' | 'failed' | 'not_configured';
+  readonly targetId: string | null;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly createdAt: string;
+}
 
 export interface PropertyRecord {
   id: string;

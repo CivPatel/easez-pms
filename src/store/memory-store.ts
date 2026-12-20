@@ -8,6 +8,8 @@
 import { randomUUID } from 'node:crypto';
 import type {
   AuditEventRecord,
+  GuestRecord,
+  IntegrationEventRecord,
   InventoryCommitmentRecord,
   MembershipRecord,
   PasswordResetTokenRecord,
@@ -15,6 +17,9 @@ import type {
   RateOverrideRecord,
   RatePlanDateRecord,
   RatePlanRecord,
+  ReservationRateSnapshotRecord,
+  ReservationRecord,
+  ReservationStatusEventRecord,
   RoomBlockRecord,
   RoomRecord,
   RoomTypeRecord,
@@ -36,13 +41,78 @@ export class MemoryStore {
   readonly ratePlanDates = new Map<string, RatePlanDateRecord>();
   readonly roomBlocks = new Map<string, RoomBlockRecord>();
   readonly commitments = new Map<string, InventoryCommitmentRecord>();
+  readonly guests = new Map<string, GuestRecord>();
+  readonly reservations = new Map<string, ReservationRecord>();
+
+  // Per-property monotonic sequences for unique human-readable confirmation numbers (FR-021)
+  private readonly confirmationSeqs = new Map<string, number>();
 
   // Strictly append-only collections (immutable entries)
   private readonly _rateOverrides: RateOverrideRecord[] = [];
+  private readonly _rateSnapshots: ReservationRateSnapshotRecord[] = [];
+  private readonly _reservationEvents: ReservationStatusEventRecord[] = [];
+  private readonly _integrationEvents: IntegrationEventRecord[] = [];
   private readonly _auditEvents: AuditEventRecord[] = [];
 
   // Per-key FIFO async mutex chains for atomic critical sections (ADR-004)
   private readonly locks = new Map<string, Promise<void>>();
+
+  nextConfirmationNumber(propertyId: string, propertyCode: string, year: string): string {
+    const current = this.confirmationSeqs.get(propertyId) ?? 1000;
+    const next = current + 1;
+    this.confirmationSeqs.set(propertyId, next);
+    return `${propertyCode.slice(0, 2).toUpperCase()}-${year}-${next}`;
+  }
+
+  appendRateSnapshot(record: Omit<ReservationRateSnapshotRecord, 'id' | 'createdAt'>): ReservationRateSnapshotRecord {
+    const entry: ReservationRateSnapshotRecord = Object.freeze({
+      ...record,
+      id: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    this._rateSnapshots.push(entry);
+    return entry;
+  }
+
+  getRateSnapshotsForReservation(propertyId: string, reservationId: string): readonly ReservationRateSnapshotRecord[] {
+    return this._rateSnapshots.filter(
+      (s) => s.propertyId === propertyId && s.reservationId === reservationId,
+    );
+  }
+
+  appendReservationEvent(
+    event: Omit<ReservationStatusEventRecord, 'id' | 'createdAt'>,
+  ): ReservationStatusEventRecord {
+    const entry: ReservationStatusEventRecord = Object.freeze({
+      ...event,
+      metadata: Object.freeze({ ...event.metadata }),
+      id: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    this._reservationEvents.push(entry);
+    return entry;
+  }
+
+  getReservationEvents(propertyId: string, reservationId: string): readonly ReservationStatusEventRecord[] {
+    return this._reservationEvents.filter(
+      (e) => e.propertyId === propertyId && e.reservationId === reservationId,
+    );
+  }
+
+  appendIntegrationEvent(event: Omit<IntegrationEventRecord, 'id' | 'createdAt'>): IntegrationEventRecord {
+    const entry: IntegrationEventRecord = Object.freeze({
+      ...event,
+      payload: Object.freeze({ ...event.payload }),
+      id: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    this._integrationEvents.push(entry);
+    return entry;
+  }
+
+  getIntegrationEventsForProperty(propertyId: string): readonly IntegrationEventRecord[] {
+    return this._integrationEvents.filter((e) => e.propertyId === propertyId).slice().reverse();
+  }
 
   appendRateOverride(record: Omit<RateOverrideRecord, 'id' | 'createdAt'>): RateOverrideRecord {
     const entry: RateOverrideRecord = Object.freeze({

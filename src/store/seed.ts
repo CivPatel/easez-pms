@@ -179,15 +179,183 @@ export function createSeededStore(): MemoryStore {
   store.ratePlanDates.set('rpd-2', { id: 'rpd-2', propertyId: PROP_HARBORVIEW_ID, ratePlanId: rpDlxK, startDate: '2026-12-24', endDate: '2027-01-02', nightlyRateMinor: 24900n });
   store.ratePlanDates.set('rpd-3', { id: 'rpd-3', propertyId: PROP_HARBORVIEW_ID, ratePlanId: rpSuite, startDate: '2026-12-24', endDate: '2027-01-02', nightlyRateMinor: 35900n });
 
+  // Synthetic guests & active reservations so the 30-day calendar & search are alive immediately (Phase 2)
+  const sampleGuests = [
+    { id: 'guest-hv-1', firstName: 'Elena', lastName: 'Rostova', email: 'elena.rostova@example.com', phone: '+1-312-555-0211' },
+    { id: 'guest-hv-2', firstName: 'Marcus', lastName: 'Chen', email: 'marcus.chen@example.com', phone: '+1-312-555-0224' },
+    { id: 'guest-hv-3', firstName: 'Priya', lastName: 'Desai', email: 'priya.desai@example.com', phone: '+1-630-555-0288' },
+  ];
+  for (const g of sampleGuests) {
+    store.guests.set(g.id, {
+      ...g,
+      propertyId: PROP_HARBORVIEW_ID,
+      addressLine1: null,
+      city: 'Chicago',
+      stateRegion: 'IL',
+      postalCode: null,
+      countryCode: 'US',
+      notes: null,
+      mergedIntoGuestId: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const seedBookings = [
+    {
+      id: 'res-hv-1',
+      guestId: 'guest-hv-1',
+      roomTypeId: rtStdQ,
+      ratePlanId: rpStdQ,
+      assignedRoomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-101`,
+      checkInDate: '2026-12-20',
+      checkOutDate: '2026-12-23',
+      adults: 2,
+      children: 0,
+      nights: [
+        { d: '2026-12-20', r: 14900n },
+        { d: '2026-12-21', r: 14900n },
+        { d: '2026-12-22', r: 14900n },
+      ],
+      subtotal: 44700n,
+      tax: 6705n,
+      total: 51405n,
+    },
+    {
+      id: 'res-hv-2',
+      guestId: 'guest-hv-2',
+      roomTypeId: rtDlxK,
+      ratePlanId: rpDlxK,
+      assignedRoomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-201`,
+      checkInDate: '2026-12-22',
+      checkOutDate: '2026-12-26',
+      adults: 2,
+      children: 1,
+      nights: [
+        { d: '2026-12-22', r: 18900n },
+        { d: '2026-12-23', r: 18900n },
+        { d: '2026-12-24', r: 24900n },
+        { d: '2026-12-25', r: 24900n },
+      ],
+      subtotal: 87600n,
+      tax: 13140n,
+      total: 100740n,
+    },
+    {
+      id: 'res-hv-3',
+      guestId: 'guest-hv-3',
+      roomTypeId: rtSuite,
+      ratePlanId: rpSuite,
+      assignedRoomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-301`,
+      checkInDate: '2026-12-24',
+      checkOutDate: '2026-12-28',
+      adults: 3,
+      children: 1,
+      nights: [
+        { d: '2026-12-24', r: 35900n },
+        { d: '2026-12-25', r: 35900n },
+        { d: '2026-12-26', r: 35900n },
+        { d: '2026-12-27', r: 35900n },
+      ],
+      subtotal: 143600n,
+      tax: 21540n,
+      total: 165140n,
+    },
+  ];
+
+  for (const b of seedBookings) {
+    const conf = store.nextConfirmationNumber(PROP_HARBORVIEW_ID, 'harborview', '2026');
+    store.commitments.set(b.id, {
+      id: b.id,
+      propertyId: PROP_HARBORVIEW_ID,
+      roomTypeId: b.roomTypeId,
+      assignedRoomId: b.assignedRoomId,
+      checkInDate: b.checkInDate,
+      checkOutDate: b.checkOutDate,
+      status: 'confirmed',
+      createdAt: now,
+    });
+    store.reservations.set(b.id, {
+      id: b.id,
+      propertyId: PROP_HARBORVIEW_ID,
+      confirmationNumber: conf,
+      guestId: b.guestId,
+      roomTypeId: b.roomTypeId,
+      ratePlanId: b.ratePlanId,
+      assignedRoomId: b.assignedRoomId,
+      status: 'confirmed',
+      checkInDate: b.checkInDate,
+      checkOutDate: b.checkOutDate,
+      adults: b.adults,
+      children: b.children,
+      bookingSource: 'direct',
+      currencyCode: 'USD',
+      quotedSubtotalMinor: b.subtotal,
+      quotedTaxTotalMinor: b.tax,
+      quotedTotalMinor: b.total,
+      depositRequiredMinor: b.total / 4n,
+      assessedFeeMinor: 0n,
+      specialRequests: null,
+      internalNotes: null,
+      cancelledAt: null,
+      cancellationReason: null,
+      noShowAt: null,
+      createdByUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003',
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+    for (const n of b.nights) {
+      store.appendRateSnapshot({
+        propertyId: PROP_HARBORVIEW_ID,
+        reservationId: b.id,
+        stayDate: n.d,
+        originalRateMinor: n.r,
+        effectiveRateMinor: n.r,
+        currencyCode: 'USD',
+        overrideReason: null,
+        overrideByUserId: null,
+        snapshotVersion: 1,
+        isCurrent: true,
+      });
+    }
+    store.appendReservationEvent({
+      propertyId: PROP_HARBORVIEW_ID,
+      reservationId: b.id,
+      eventType: 'created',
+      fromStatus: null,
+      toStatus: 'confirmed',
+      reason: 'Seeded demo reservation',
+      metadata: { confirmationNumber: conf },
+      actorUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003',
+      correlationId: 'seed-init',
+    });
+  }
+
+  // Seed one OOO block on Room 305 for calendar visibility
+  store.roomBlocks.set('block-hv-305', {
+    id: 'block-hv-305',
+    propertyId: PROP_HARBORVIEW_ID,
+    roomId: `room-${PROP_HARBORVIEW_ID.slice(0, 4)}-305`,
+    startDate: '2026-12-21',
+    endDate: '2026-12-23',
+    reason: 'HVAC filter & thermostat replacement',
+    isActive: true,
+    createdByUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002',
+    releasedByUserId: null,
+    releasedAt: null,
+    createdAt: now,
+  });
+
   store.appendAuditEvent({
     propertyId: PROP_HARBORVIEW_ID,
     actorUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001',
     action: 'property.seeded',
     targetType: 'property',
     targetId: PROP_HARBORVIEW_ID,
-    reason: 'Phase 1 synthetic pilot initialization',
+    reason: 'Phase 1 & 2 synthetic pilot initialization',
     outcome: 'success',
-    metadata: { rooms: 24, roomTypes: 3 },
+    metadata: { rooms: 24, roomTypes: 3, reservations: seedBookings.length },
     correlationId: 'seed-init',
   });
 

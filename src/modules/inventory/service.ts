@@ -525,7 +525,7 @@ export class InventoryService {
 
     let minSellable = Infinity;
     for (const night of nights) {
-      const nextDay = getStayNights(night, addOneDay(night))[0]!;
+      const nextDay = addOneDay(night);
       const oooCount = Array.from(this.store.roomBlocks.values()).filter(
         (b) =>
           b.propertyId === propertyId &&
