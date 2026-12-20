@@ -129,7 +129,7 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
 
   let cachedIndexHtml: string | null = null;
   const loadIndexHtml = () => {
-    if (cachedIndexHtml === null) {
+    if (process.env.NODE_ENV !== 'production' || cachedIndexHtml === null) {
       cachedIndexHtml = readFileSync(resolve(publicDir, 'index.html'), 'utf8');
     }
     return cachedIndexHtml;

@@ -126,14 +126,25 @@
     .powered { font-size: 14px; color: #7c8798; font-weight: 600; letter-spacing: 0.2px; }
     .powered strong { color: #0077ed; font-weight: 800; }
 
-    /* ---------------- Electric-Blue 2x6 Action Tile Grid ---------------- */
+    /* ---------------- Electric-Blue 2x7 Action Tile Grid ---------------- */
+    .tile-grid-wrap { position: relative; }
     .tile-grid {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(7, 1fr);
       background: #0055b3;
       border-bottom: 2px solid #004494;
       box-shadow: 0 3px 12px rgba(0, 68, 148, 0.18);
     }
+    .tile-grid.compact .t-sub { display: none; }
+    .tile-grid.compact .action-tile { padding: 11px 10px; min-height: 52px; }
+    .tile-edit-btn {
+      position: absolute; right: 18px; bottom: -26px; z-index: 5;
+      background: #0077ed; color: #fff; border: none; border-radius: 0 0 6px 6px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.7px;
+      padding: 5px 14px; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 85, 179, 0.28);
+    }
+    .tile-edit-btn:hover { background: #0060c4; }
     .action-tile {
       background: linear-gradient(180deg, var(--tile-a) 0%, var(--tile-b) 100%);
       border: none;
@@ -162,7 +173,7 @@
     /* ---------------- Main Layout ---------------- */
     .home-grid {
       max-width: 1400px;
-      margin: 18px auto 36px;
+      margin: 34px auto 36px;
       padding: 0 18px;
       display: grid;
       grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
@@ -297,6 +308,18 @@
       padding: 0;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
       overflow: hidden;
+    }
+    .news-notch {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      padding: 14px 20px 0; border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #fafbfd 0%, #fff 100%);
+    }
+    .news-notch-title {
+      font-size: 20px; font-weight: 400; color: #334155;
+      padding: 5px 28px 6px 12px;
+      border: 1px solid #cbd5e1; border-bottom: 1px solid #fff;
+      border-radius: 4px 4px 0 0; margin-bottom: -1px; background: #fff;
+      letter-spacing: 0.2px;
     }
     .news-tabs {
       display: flex; border-bottom: 1px solid var(--border); background: #f8fafc;
@@ -532,57 +555,68 @@
       <div class="powered">Powered by <strong>EASEZ TECH™</strong></div>
     </div>
 
-    <!-- Electric-Blue 2x6 Quick-Action Tile Grid -->
-    <nav class="tile-grid" aria-label="Quick hotel actions">
-      <button class="action-tile" onclick="openTab('guests')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v3m0 3h.01"/></svg>
-        <div><div class="t-label">Find Guest</div><div class="t-sub">Profiles &amp; duplicates</div></div>
-      </button>
-      <button class="action-tile" onclick="openCreateBooking('direct')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6m-3-3h6"/></svg>
-        <div><div class="t-label">Create Reservation</div><div class="t-sub">New direct / phone</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('reservations')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
-        <div><div class="t-label">Find Reservation</div><div class="t-sub">Search &amp; modify</div></div>
-      </button>
-      <button class="action-tile" onclick="openCreateBooking('walk_in')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-9 4 2 2 7M10 12l-2-4 5-1 3 4"/></svg>
-        <div><div class="t-label">Walk-In</div><div class="t-sub">Same-day arrival</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('frontdesk')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h20M6 12l4-1 8-6 2 2-6 8-1 4-3-3-3 1z"/></svg>
-        <div><div class="t-label">Departures List</div><div class="t-sub">Check-outs due</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('availability')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>
-        <div><div class="t-label">Rates &amp; Quote</div><div class="t-sub">Live tax calculator</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('frontdesk')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12 21 2m-4 4 3 3m-6-1 2 2"/></svg>
-        <div><div class="t-label">View Arrivals</div><div class="t-sub">Today's check-ins</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('reports')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
-        <div><div class="t-label">Reports &amp; KPIs</div><div class="t-sub">ADR, RevPAR, CSV</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('calendar')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M8 5v14M16 5v14"/></svg>
-        <div><div class="t-label">30-Day Calendar</div><div class="t-sub">Tape-chart view</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('frontdesk')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
-        <div><div class="t-label">In-House List</div><div class="t-sub">Active stays</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('housekeeping')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v8m-5 4h10l2 8H5l2-8zM8 10h8"/></svg>
-        <div><div class="t-label">Housekeeping</div><div class="t-sub">Tasks &amp; inspection</div></div>
-      </button>
-      <button class="action-tile" onclick="openTab('nightaudit')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <div><div class="t-label">Night Audit</div><div class="t-sub">Close business date</div></div>
-      </button>
-    </nav>
+    <!-- Electric-Blue 2x7 Quick-Action Tile Grid -->
+    <div class="tile-grid-wrap">
+      <nav class="tile-grid" id="tile-grid" aria-label="Quick hotel actions">
+        <button class="action-tile" onclick="openTab('guests')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v3m0 3h.01"/></svg>
+          <div><div class="t-label">Find Guest</div><div class="t-sub">Profiles &amp; matches</div></div>
+        </button>
+        <button class="action-tile" onclick="openCreateBooking('direct')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6m-3-3h6"/></svg>
+          <div><div class="t-label">Create Reservation</div><div class="t-sub">Direct or phone</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('reservations')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+          <div><div class="t-label">Find Reservation</div><div class="t-sub">Search &amp; modify</div></div>
+        </button>
+        <button class="action-tile" onclick="openCreateBooking('walk_in')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-9 4 2 2 7M10 12l-2-4 5-1 3 4"/></svg>
+          <div><div class="t-label">Walk-In</div><div class="t-sub">Same-day arrival</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('frontdesk')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h20M6 12l4-1 8-6 2 2-6 8-1 4-3-3-3 1z"/></svg>
+          <div><div class="t-label">View Departures</div><div class="t-sub">Check-outs due</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('availability')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>
+          <div><div class="t-label">Rates &amp; Quote</div><div class="t-sub">Live tax quote</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('setup')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          <div><div class="t-label">Property Setup</div><div class="t-sub">Policies &amp; taxes</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('frontdesk')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12 21 2m-4 4 3 3m-6-1 2 2"/></svg>
+          <div><div class="t-label">View Arrivals</div><div class="t-sub">Today's check-ins</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('reports')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+          <div><div class="t-label">Reports</div><div class="t-sub">ADR, RevPAR, CSV</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('calendar')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M8 5v14M16 5v14"/></svg>
+          <div><div class="t-label">Future Availability</div><div class="t-sub">30-day tape chart</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('frontdesk')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+          <div><div class="t-label">In-House List</div><div class="t-sub">Active stays</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('housekeeping')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v8m-5 4h10l2 8H5l2-8zM8 10h8"/></svg>
+          <div><div class="t-label">Housekeeping</div><div class="t-sub">Tasks &amp; inspection</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('billing')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <div><div class="t-label">Cashier &amp; Folios</div><div class="t-sub">Charges &amp; receipts</div></div>
+        </button>
+        <button class="action-tile" onclick="openTab('nightaudit')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <div><div class="t-label">Night Audit</div><div class="t-sub">Close business date</div></div>
+        </button>
+      </nav>
+      <button type="button" class="tile-edit-btn" onclick="toggleCompactTiles()" title="Toggle compact or detailed action tiles">EDIT</button>
+    </div>
 
     <!-- ================= HOME COMMAND CENTER ================= -->
     <section id="tab-home" class="home-grid">
@@ -675,6 +709,10 @@
 
       <!-- Right: Engaging Shift Alerts, Security & Live Feed -->
       <aside class="news-panel">
+        <div class="news-notch">
+          <div class="news-notch-title">News</div>
+          <span class="muted" style="padding-bottom:6px;font-size:11px">EASEZ TECH Brief</span>
+        </div>
         <div class="news-tabs">
           <button class="news-tab active" data-ntab="alerts" onclick="switchNewsTab('alerts')">Shift Alerts</button>
           <button class="news-tab" data-ntab="security" onclick="switchNewsTab('security')">Security</button>
@@ -916,6 +954,17 @@
     function toggleHelp() {
       document.getElementById('help-popover').classList.toggle('hidden');
     }
+    function toggleCompactTiles() {
+      const grid = document.getElementById('tile-grid');
+      const compact = grid.classList.toggle('compact');
+      try { localStorage.setItem('easez_compact_tiles', compact ? '1' : '0'); } catch {}
+      flash(compact ? 'Switched action bar to compact mode.' : 'Switched action bar to detailed mode.');
+    }
+    try {
+      if (localStorage.getItem('easez_compact_tiles') === '1') {
+        document.getElementById('tile-grid')?.classList.add('compact');
+      }
+    } catch {}
     function switchNewsTab(which) {
       document.querySelectorAll('.news-tab').forEach((b) => b.classList.toggle('active', b.dataset.ntab === which));
       ['alerts', 'security', 'feed'].forEach((k) => {
