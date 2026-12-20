@@ -362,6 +362,76 @@ export class InventoryService {
     return { ...record, nightlyRateMinor: record.nightlyRateMinor.toString() };
   }
 
+  updateRatePlan(
+    ctx: AuthContext,
+    ratePlanId: string,
+    patch: { fallbackRateMinor?: number; name?: string },
+  ) {
+    assertPermission(ctx.membership, ctx.activeProperty.id, 'property.settings.manage');
+    const plan = this.store.ratePlans.get(ratePlanId);
+    if (!plan || plan.propertyId !== ctx.activeProperty.id || !plan.isActive) {
+      throw new PmsError({ code: 'NOT_FOUND', category: 'not_found', httpStatus: 404, message: 'Rate plan not found.' });
+    }
+    const previousFallback = plan.fallbackRateMinor;
+    if (patch.fallbackRateMinor !== undefined) {
+      if (!Number.isSafeInteger(patch.fallbackRateMinor) || patch.fallbackRateMinor < 0) {
+        throw validationError('INVALID_RATE', 'Fallback nightly rate must be a non-negative integer in minor units.', 'fallbackRateMinor');
+      }
+      plan.fallbackRateMinor = BigInt(patch.fallbackRateMinor);
+      // Keep roomType baseRateMinor in sync for default plan display on Home dashboard
+      if (plan.isDefault) {
+        const rt = this.store.roomTypes.get(plan.roomTypeId);
+        if (rt && rt.propertyId === ctx.activeProperty.id) {
+          rt.baseRateMinor = BigInt(patch.fallbackRateMinor);
+        }
+      }
+    }
+    if (patch.name !== undefined && patch.name.trim()) {
+      plan.name = patch.name.trim();
+    }
+
+    this.store.appendAuditEvent({
+      propertyId: ctx.activeProperty.id,
+      actorUserId: ctx.user.id,
+      action: 'rate_plan.updated',
+      targetType: 'rate_plan',
+      targetId: plan.id,
+      reason: null,
+      outcome: 'success',
+      metadata: {
+        code: plan.code,
+        previousFallbackMinor: previousFallback.toString(),
+        newFallbackMinor: plan.fallbackRateMinor.toString(),
+      },
+      correlationId: ctx.correlationId,
+    });
+
+    return { ...plan, fallbackRateMinor: plan.fallbackRateMinor.toString() };
+  }
+
+  deleteRatePlanDateOverride(ctx: AuthContext, ratePlanId: string, overrideId: string) {
+    assertPermission(ctx.membership, ctx.activeProperty.id, 'property.settings.manage');
+    const override = this.store.ratePlanDates.get(overrideId);
+    if (!override || override.propertyId !== ctx.activeProperty.id || override.ratePlanId !== ratePlanId) {
+      throw new PmsError({ code: 'NOT_FOUND', category: 'not_found', httpStatus: 404, message: 'Date override not found.' });
+    }
+    this.store.ratePlanDates.delete(overrideId);
+
+    this.store.appendAuditEvent({
+      propertyId: ctx.activeProperty.id,
+      actorUserId: ctx.user.id,
+      action: 'rate_plan.date_override_removed',
+      targetType: 'rate_plan',
+      targetId: ratePlanId,
+      reason: null,
+      outcome: 'success',
+      metadata: { startDate: override.startDate, endDate: override.endDate, nightlyRateMinor: override.nightlyRateMinor.toString() },
+      correlationId: ctx.correlationId,
+    });
+
+    return { removed: true, id: overrideId };
+  }
+
   // ---------------------------------------------------------------------------
   // FR-018: Out-of-Order Room Blocks
   // ---------------------------------------------------------------------------

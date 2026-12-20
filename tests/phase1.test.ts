@@ -243,6 +243,25 @@ describe('UAT-02 — Setup, quotes, OOO blocks & atomic zero-overbooking invento
     assert.equal(ov.newAmountMinor, '17500');
     assert.equal(store.getRateOverridesForProperty(PROP_HARBORVIEW_ID).length, 1);
   });
+
+  it('allows owner to edit base rate plans and remove date overrides while keeping RBAC enforced (FR-011)', () => {
+    const store = createSeededStore();
+    const identity = new IdentityService(store);
+    const inventory = new InventoryService(store);
+    const { context: ownerCtx } = signInOwner(identity);
+    const { context: deskCtx } = identity.signIn({ email: 'desk@harborview.example', password: DEMO_DEV_PASSWORD });
+
+    const rpId = '55555555-5555-4555-8555-000000000001';
+    assert.throws(() => inventory.updateRatePlan(deskCtx, rpId, { fallbackRateMinor: 16500 }), /permission/i);
+
+    const updated = inventory.updateRatePlan(ownerCtx, rpId, { fallbackRateMinor: 16500 });
+    assert.equal(updated.fallbackRateMinor, '16500');
+    assert.equal(store.roomTypes.get('44444444-4444-4444-8444-000000000001')?.baseRateMinor, 16500n);
+
+    const removed = inventory.deleteRatePlanDateOverride(ownerCtx, rpId, 'rpd-1');
+    assert.equal(removed.removed, true);
+    assert.equal(store.ratePlanDates.get('rpd-1'), undefined);
+  });
 });
 
 describe('HTTP /api/v1 integration smoke test (IF-002)', () => {

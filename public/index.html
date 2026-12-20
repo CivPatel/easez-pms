@@ -1583,7 +1583,87 @@
     async function cancelRes(id) { const reason = prompt('Cancellation reason:'); if (!reason) return; try { await api(`/api/v1/reservations/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }); flash('Reservation cancelled.'); await loadReservations(); } catch (e) { flash(e.message, 'err'); } }
     async function loadGuests() { const q = document.getElementById('guest-q').value.trim(); const { guests } = await api(`/api/v1/guests${q ? `?q=${encodeURIComponent(q)}` : ''}`); document.getElementById('guests-table').innerHTML = guests.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Stays</th><th>Duplicates</th></tr></thead><tbody>${guests.map((g) => `<tr><td><strong>${g.firstName} ${g.lastName}</strong></td><td>${g.email ?? '-'}</td><td>${g.phone ?? '-'}</td><td>${g.stayCount}</td><td>${g.potentialDuplicates > 0 ? `<span class="pill warn">${g.potentialDuplicates} match</span>` : '<span class="pill ok">Unique</span>'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No guests found.</p>'; }
     async function loadRooms() { const { rooms } = await api('/api/v1/rooms'); const c = (fn) => rooms.filter(fn).length; document.getElementById('rooms-summary').innerHTML = `<div class="kpi"><div class="label">Active Rooms</div><div class="value">${rooms.length}</div></div><div class="kpi"><div class="label">Inspected</div><div class="value">${c((r) => r.cleanlinessStatus === 'inspected')}</div></div><div class="kpi"><div class="label">Clean</div><div class="value">${c((r) => r.cleanlinessStatus === 'clean')}</div></div><div class="kpi"><div class="label">Dirty</div><div class="value">${c((r) => r.cleanlinessStatus === 'dirty')}</div></div><div class="kpi"><div class="label">OOO</div><div class="value">${c((r) => r.operationalStatus === 'out_of_order')}</div></div>`; document.getElementById('rooms-table').innerHTML = `<table><thead><tr><th>Room</th><th>Floor</th><th>Occupancy</th><th>Cleanliness</th><th>Operational</th></tr></thead><tbody>${rooms.map((r) => `<tr><td><strong>${r.roomNumber}</strong></td><td>${r.floor ?? '-'}</td><td><span class="pill ${r.occupancyStatus === 'vacant' ? 'ok' : 'warn'}">${r.occupancyStatus}</span></td><td><span class="pill ${r.cleanlinessStatus === 'inspected' ? 'ok' : r.cleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${r.cleanlinessStatus}</span></td><td><span class="pill ${r.operationalStatus === 'in_service' ? 'ok' : 'err'}">${r.operationalStatus}</span></td></tr>`).join('')}</tbody></table>`; }
-    async function loadRates() { const { ratePlans } = await api('/api/v1/rate-plans'); const cur = state.session.activeProperty.currencyCode; document.getElementById('rates-table').innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Fallback</th><th>Date Overrides</th></tr></thead><tbody>${ratePlans.map((rp) => `<tr><td><code>${rp.code}</code></td><td>${rp.name}</td><td>${fmtMoney(rp.fallbackRateMinor, cur)}</td><td>${rp.dateOverrides.length ? rp.dateOverrides.map((d) => `${d.startDate} → ${d.endDate}: <strong>${fmtMoney(d.nightlyRateMinor, cur)}</strong>`).join('<br>') : '<span class="muted">None</span>'}</td></tr>`).join('')}</tbody></table>`; }
+    async function loadRates() {
+      const { ratePlans } = await api('/api/v1/rate-plans');
+      const cur = state.session.activeProperty.currencyCode;
+      const canEdit = state.session.role === 'owner_admin' || (state.session.delegatedGrants || []).includes('property.settings.manage');
+      const notice = canEdit
+        ? `<div class="banner ok" style="margin-bottom:14px"><div><strong>Rate Editing Enabled</strong> — Updates apply immediately to Home rates, quotes &amp; new bookings. Existing confirmed bookings keep their original rate snapshot (<code>FR-019</code>).</div></div>`
+        : `<div class="banner warn" style="margin-bottom:14px"><div><strong>View Only (${state.session.role})</strong> — Base rate plans can be edited by <strong>Owner / Admin</strong> (<code>owner@harborview.example</code>) or delegated Managers. To adjust a rate for one guest, use <strong>Create Reservation → Update Rate</strong>.</div></div>`;
+
+      document.getElementById('rates-table').innerHTML = notice + ratePlans.map((rp) => {
+        const baseDollars = (Number(rp.fallbackRateMinor) / 100).toFixed(2);
+        const overridesHtml = rp.dateOverrides.length
+          ? rp.dateOverrides.map((d) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eef2f6">
+              <span>${d.startDate} → ${d.endDate}: <strong>${fmtMoney(d.nightlyRateMinor, cur)}</strong>/nt</span>
+              ${canEdit ? `<button type="button" class="btn secondary" style="font-size:11.5px;padding:3px 8px;color:#b91c1c" onclick="removeRateOverride('${rp.id}','${d.id}')">Remove</button>` : ''}
+            </div>`).join('')
+          : '<span class="muted">No seasonal/peak overrides yet.</span>';
+
+        return `<div class="card" style="background:#fafbfd;box-shadow:none;margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+            <div>
+              <strong style="font-size:16px">${rp.name}</strong>
+              <code style="margin-left:8px">${rp.code}</code>
+              ${rp.isDefault ? '<span class="pill ok" style="margin-left:6px">Default</span>' : ''}
+            </div>
+            <div class="row" style="align-items:center">
+              <label class="muted" for="rp-rate-${rp.id}">Base nightly ($):</label>
+              <input id="rp-rate-${rp.id}" type="number" min="0" step="0.01" value="${baseDollars}" style="width:120px" ${canEdit ? '' : 'disabled'} />
+              ${canEdit ? `<button type="button" class="btn" style="padding:7px 12px;font-size:12.5px" onclick="saveBaseRate('${rp.id}')">Save Rate</button>` : ''}
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <div class="muted" style="margin-bottom:4px"><strong>Date-Specific Overrides (peak / weekend / promo)</strong></div>
+            ${overridesHtml}
+          </div>
+          ${canEdit ? `<div class="row" style="padding-top:10px;border-top:1px solid var(--border)">
+            <div class="field" style="min-width:140px"><label>Start date</label><input id="ov-s-${rp.id}" type="date" value="${state.session.activeProperty.currentBusinessDate}" /></div>
+            <div class="field" style="min-width:140px"><label>End date</label><input id="ov-e-${rp.id}" type="date" value="${state.session.activeProperty.currentBusinessDate}" /></div>
+            <div class="field" style="min-width:120px"><label>Rate ($/nt)</label><input id="ov-r-${rp.id}" type="number" min="0" step="0.01" placeholder="199.00" /></div>
+            <button type="button" class="btn secondary" onclick="addRateOverride('${rp.id}')">+ Add Date Override</button>
+          </div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    async function saveBaseRate(ratePlanId) {
+      const val = document.getElementById(`rp-rate-${ratePlanId}`).value.trim();
+      const cents = Math.round(Number(val) * 100);
+      if (val === '' || Number.isNaN(cents) || cents < 0) return flash('Enter a valid non-negative rate.', 'err');
+      try {
+        await api(`/api/v1/rate-plans/${ratePlanId}`, { method: 'PATCH', body: JSON.stringify({ fallbackRateMinor: cents }) });
+        flash(`Base rate updated to $${(cents / 100).toFixed(2)}/nt.`);
+        await loadRates();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function addRateOverride(ratePlanId) {
+      const startDate = document.getElementById(`ov-s-${ratePlanId}`).value;
+      const endDate = document.getElementById(`ov-e-${ratePlanId}`).value;
+      const val = document.getElementById(`ov-r-${ratePlanId}`).value.trim();
+      const cents = Math.round(Number(val) * 100);
+      if (!startDate || !endDate || val === '' || Number.isNaN(cents) || cents < 0) {
+        return flash('Enter start date, end date, and valid nightly rate.', 'err');
+      }
+      try {
+        await api(`/api/v1/rate-plans/${ratePlanId}/dates`, {
+          method: 'POST',
+          body: JSON.stringify({ startDate, endDate, nightlyRateMinor: cents }),
+        });
+        flash(`Added override $${(cents / 100).toFixed(2)}/nt for ${startDate} → ${endDate}.`);
+        await loadRates();
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    async function removeRateOverride(ratePlanId, overrideId) {
+      try {
+        await api(`/api/v1/rate-plans/${ratePlanId}/dates/${overrideId}`, { method: 'DELETE' });
+        flash('Date override removed.');
+        await loadRates();
+      } catch (e) { flash(e.message, 'err'); }
+    }
     async function loadSetup() { const [{ property }, check] = await Promise.all([api('/api/v1/property'), api('/api/v1/property/setup-check')]); document.getElementById('setup-content').innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="kpi"><div class="label">Property</div><div class="value" style="font-size:16px">${property.name}</div></div><div class="kpi"><div class="label">Timezone</div><div class="value" style="font-size:16px">${property.timezone}</div></div><div class="kpi"><div class="label">Currency</div><div class="value" style="font-size:16px">${property.currencyCode}</div></div><div class="kpi"><div class="label">Night Audit Window</div><div class="value" style="font-size:16px">12 AM – 7 AM</div></div></div><p><strong>Live Bookings Gate:</strong> <span class="pill ${check.readyForLiveBookings ? 'ok' : 'err'}">${check.readyForLiveBookings ? 'READY' : 'INCOMPLETE'}</span></p><table><thead><tr><th>Check</th><th>Status</th></tr></thead><tbody>${check.checks.map((c) => `<tr><td>${c.label}</td><td><span class="pill ${c.ok ? 'ok' : 'err'}">${c.ok ? 'PASS' : 'PENDING'}</span></td></tr>`).join('')}</tbody></table>`; }
     async function loadStaff() { const { staff } = await api('/api/v1/staff'); document.getElementById('staff-content').innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th>Delegated</th><th>Status</th></tr></thead><tbody>${staff.map((m) => `<tr><td>${m.fullName}</td><td>${m.email}</td><td><code>${m.role}</code></td><td>${m.mfaEnabled ? '<span class="pill ok">On</span>' : '<span class="pill warn">Off</span>'}</td><td>${m.delegatedGrants.length ? m.delegatedGrants.map((g) => `<code>${g}</code>`).join(', ') : '-'}</td><td><span class="pill ${m.membershipIsActive ? 'ok' : 'err'}">${m.membershipIsActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}</tbody></table>`; }
     async function loadAudit() { const { events } = await api('/api/v1/audit-events'); document.getElementById('audit-content').innerHTML = `<table><thead><tr><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Reason</th></tr></thead><tbody>${events.map((e) => `<tr><td>${e.createdAt.slice(0, 19).replace('T', ' ')}</td><td><code>${e.action}</code></td><td><span class="pill ${e.outcome === 'success' ? 'ok' : 'err'}">${e.outcome}</span></td><td>${e.reason ?? '-'}</td></tr>`).join('')}</tbody></table>`; }

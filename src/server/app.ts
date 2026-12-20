@@ -376,6 +376,17 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         return sendJson(res, 201, { ratePlan }, correlationId);
       }
 
+      const ratePlanPatchMatch = path.match(/^\/api\/v1\/rate-plans\/([^/]+)$/);
+      if (method === 'PATCH' && ratePlanPatchMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const body = await readJsonBody(req);
+        const ratePlan = inventory.updateRatePlan(ctx, ratePlanPatchMatch[1]!, {
+          ...(body.fallbackRateMinor !== undefined ? { fallbackRateMinor: Number(body.fallbackRateMinor) } : {}),
+          ...(typeof body.name === 'string' ? { name: body.name } : {}),
+        });
+        return sendJson(res, 200, { ratePlan }, correlationId);
+      }
+
       const rateDateMatch = path.match(/^\/api\/v1\/rate-plans\/([^/]+)\/dates$/);
       if (method === 'POST' && rateDateMatch) {
         const ctx = requireAuth(req, correlationId);
@@ -387,6 +398,13 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
           nightlyRateMinor: Number(body.nightlyRateMinor),
         });
         return sendJson(res, 201, { dateOverride }, correlationId);
+      }
+
+      const rateDateDelMatch = path.match(/^\/api\/v1\/rate-plans\/([^/]+)\/dates\/([^/]+)$/);
+      if (method === 'DELETE' && rateDateDelMatch) {
+        const ctx = requireAuth(req, correlationId);
+        const result = inventory.deleteRatePlanDateOverride(ctx, rateDateDelMatch[1]!, rateDateDelMatch[2]!);
+        return sendJson(res, 200, result, correlationId);
       }
 
       // Out-of-order blocks (FR-018)
