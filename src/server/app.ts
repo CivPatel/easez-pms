@@ -928,6 +928,130 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
         return sendJson(res, 200, billing.getDashboard(ctx), correlationId);
       }
 
+      if (method === 'GET' && path === '/api/v1/home-snapshot') {
+        const ctx = requireAuth(req, correlationId);
+        const prop = ctx.activeProperty;
+        const bDate = prop.currentBusinessDate;
+        const rooms = Array.from(store.rooms.values()).filter((r) => r.propertyId === prop.id && r.isActive);
+        const roomTypes = Array.from(store.roomTypes.values()).filter((rt) => rt.propertyId === prop.id && rt.isActive);
+        const resList = Array.from(store.reservations.values()).filter((r) => r.propertyId === prop.id);
+        const blocks = Array.from(store.roomBlocks.values()).filter(
+          (b) => b.propertyId === prop.id && b.isActive && b.startDate <= bDate && b.endDate > bDate,
+        );
+        const blockedRoomIds = new Set(blocks.map((b) => b.roomId));
+
+        const arrivalsTotal = resList.filter((r) => (r.status === 'confirmed' || r.status === 'checked_in') && r.checkInDate === bDate).length;
+        const checkInsCompleted = resList.filter((r) => r.status === 'checked_in' && r.checkInDate === bDate).length;
+        const checkInsRemaining = resList.filter((r) => r.status === 'confirmed' && r.checkInDate === bDate).length;
+        const stayovers = resList.filter((r) => r.status === 'checked_in' && r.checkInDate < bDate && r.checkOutDate > bDate).length;
+        const departuresTotal = resList.filter((r) => (r.status === 'checked_in' || r.status === 'checked_out') && r.checkOutDate === bDate).length;
+        const inHouse = resList.filter((r) => r.status === 'checked_in').length;
+        const outOfOrder = rooms.filter((r) => r.operationalStatus === 'out_of_order' || blockedRoomIds.has(r.id)).length;
+        const vacantDirty = rooms.filter((r) => r.occupancyStatus === 'vacant' && r.operationalStatus === 'in_service' && r.cleanlinessStatus === 'dirty').length;
+        const awaitingInspection = rooms.filter((r) => r.occupancyStatus === 'vacant' && r.operationalStatus === 'in_service' && r.cleanlinessStatus === 'clean').length;
+        const vacantReady = rooms.filter(
+          (r) =>
+            r.occupancyStatus === 'vacant' &&
+            r.operationalStatus === 'in_service' &&
+            !blockedRoomIds.has(r.id) &&
+            (prop.inspectionRequired ? r.cleanlinessStatus === 'inspected' : (r.cleanlinessStatus === 'clean' || r.cleanlinessStatus === 'inspected')),
+        ).length;
+        const sellableRooms = Math.max(rooms.length - outOfOrder, 0);
+        const occupancyPercent = sellableRooms > 0 ? Math.round((inHouse / sellableRooms) * 100) : 0;
+
+        // Expected ADR from active in-house/arriving rate plans or fallback avg
+        const activeToday = resList.filter((r) => (r.status === 'confirmed' || r.status === 'checked_in') && r.checkInDate <= bDate && bDate < r.checkOutDate);
+        let expectedAdrMinor = 0n;
+        if (activeToday.length > 0) {
+          const sum = activeToday.reduce((acc, r) => {
+            const snap = store.getRateSnapshotsForReservation(prop.id, r.id).find((s) => s.stayDate === bDate);
+            return acc + (snap ? snap.effectiveRateMinor : r.quotedSubtotalMinor);
+          }, 0n);
+          expectedAdrMinor = sum / BigInt(activeToday.length);
+        } else if (roomTypes.length > 0) {
+          expectedAdrMinor = roomTypes.reduce((acc, rt) => acc + rt.baseRateMinor, 0n) / BigInt(roomTypes.length);
+        }
+
+        const roomTypeBars = roomTypes.map((rt) => {
+          const rtRooms = rooms.filter((r) => r.roomTypeId === rt.id);
+          const rtRoomIds = new Set(rtRooms.map((r) => r.id));
+          const ooo = blocks.filter((b) => rtRoomIds.has(b.roomId)).length;
+          const committed = Array.from(store.commitments.values()).filter(
+            (c) => c.propertyId === prop.id && c.roomTypeId === rt.id && (c.status === 'confirmed' || c.status === 'checked_in') && c.checkInDate <= bDate && bDate < c.checkOutDate,
+          ).length;
+          const plan = Array.from(store.ratePlans.values()).find((rp) => rp.propertyId === prop.id && rp.roomTypeId === rt.id && rp.isDefault);
+          const dateOv = plan
+            ? Array.from(store.ratePlanDates.values()).find((d) => d.propertyId === prop.id && d.ratePlanId === plan.id && d.startDate <= bDate && bDate <= d.endDate)
+            : undefined;
+          return {
+            roomTypeId: rt.id,
+            code: rt.code,
+            name: rt.name,
+            total: rtRooms.length,
+            available: Math.max(rtRooms.length - ooo - committed, 0),
+            rateMinor: (dateOv?.nightlyRateMinor ?? plan?.fallbackRateMinor ?? rt.baseRateMinor).toString(),
+          };
+        });
+
+        const totalAvailable = roomTypeBars.reduce((acc, b) => acc + b.available, 0);
+        const openMaint = Array.from(store.maintenanceIssues.values()).filter((m) => m.propertyId === prop.id && m.status !== 'resolved' && m.status !== 'closed');
+
+        const alerts: Array<{ severity: 'high' | 'warn' | 'info'; title: string; detail: string; tab: string }> = [];
+        if (checkInsRemaining > 0) {
+          alerts.push({ severity: 'info', title: `${checkInsRemaining} arrival${checkInsRemaining > 1 ? 's' : ''} awaiting check-in`, detail: `Ready for front desk processing on ${bDate}.`, tab: 'frontdesk' });
+        }
+        if (openMaint.length > 0) {
+          alerts.push({ severity: 'high', title: `${openMaint.length} open maintenance issue${openMaint.length > 1 ? 's' : ''}`, detail: openMaint[0]!.title, tab: 'housekeeping' });
+        }
+        if (awaitingInspection > 0) {
+          alerts.push({ severity: 'warn', title: `${awaitingInspection} room${awaitingInspection > 1 ? 's' : ''} awaiting inspection`, detail: 'Clean rooms require inspection before check-in.', tab: 'housekeeping' });
+        }
+        if (vacantDirty > 0) {
+          alerts.push({ severity: 'warn', title: `${vacantDirty} vacant/dirty room${vacantDirty > 1 ? 's' : ''}`, detail: 'Assigned to housekeeping turnaround queue.', tab: 'housekeeping' });
+        }
+
+        const recentEvents = ctx.membership.role === 'housekeeping'
+          ? []
+          : store.getAuditEventsForProperty(prop.id, 6).map((e) => ({ action: e.action, reason: e.reason, outcome: e.outcome, createdAt: e.createdAt }));
+
+        return sendJson(
+          res,
+          200,
+          {
+            property: {
+              id: prop.id,
+              name: prop.name,
+              code: prop.code,
+              currencyCode: prop.currencyCode,
+              timezone: prop.timezone,
+              businessDate: bDate,
+            },
+            kpis: {
+              occupancyPercent,
+              expectedAdrMinor: expectedAdrMinor.toString(),
+              arrivalsTotal,
+              checkInsCompleted,
+              checkInsRemaining,
+              departuresTotal,
+              vacantDirty,
+              awaitingInspection,
+              vacantReady,
+              stayovers,
+              inHouse,
+              outOfOrder,
+              totalRooms: rooms.length,
+              sellableRooms,
+              totalAvailable,
+            },
+            roomTypeBars,
+            alerts,
+            recentEvents,
+            isHkLimited: ctx.membership.role === 'housekeeping',
+          },
+          correlationId,
+        );
+      }
+
       if (method === 'GET' && path === '/api/v1/reports/financial') {
         const ctx = requireAuth(req, correlationId);
         const startDate = url.searchParams.get('startDate') ?? ctx.activeProperty.currentBusinessDate;

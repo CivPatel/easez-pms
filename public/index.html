@@ -3,126 +3,467 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EasezPMS — EASEZ TECH Hotel Operations (Phase 1)</title>
+  <title>EasezPMS — EASEZ TECH Hotel Command Center</title>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --top-bg: #181c23;
+      --top-hover: #272e3a;
+      --tile-a: #0077ed;
+      --tile-b: #005fc4;
+      --tile-hover: #0086ff;
+      --deck-a: #242933;
+      --deck-b: #191d25;
+      --bg: #eef2f6;
       --surface: #ffffff;
       --ink: #111827;
-      --muted: #5b6472;
-      --border: #dfe4ec;
-      --accent: #0f4c81;
-      --accent-hover: #0b3a63;
-      --ok-bg: #e7f6ec;
-      --ok-ink: #116b36;
-      --warn-bg: #fff4e5;
+      --muted: #64748b;
+      --border: #dde3ec;
+      --accent: #0070e0;
+      --accent-dark: #0052a8;
+      --ok: #10b981;
+      --ok-bg: #e7f8f0;
+      --ok-ink: #0f7648;
+      --warn: #f59e0b;
+      --warn-bg: #fff5e0;
       --warn-ink: #9a5200;
-      --err-bg: #fdecec;
-      --err-ink: #a61b1b;
+      --err: #e11d48;
+      --err-bg: #fdecef;
+      --err-ink: #a21232;
+      --stay: #64748b;
+      --vacant: #475569;
+      --ooo: #dc2626;
     }
+
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      background: #0d2137;
-      color: #fff;
-      padding: 12px 20px;
+
+    /* ---------------- Top Dark Global Bar ---------------- */
+    .topbar {
+      background: var(--top-bg);
+      color: #f8fafc;
+      height: 52px;
+      padding: 0 18px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.3px; }
-    .badge {
-      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-      background: rgba(255,255,255,0.16); color: #e2e8f0;
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .brand-logo {
+      display: flex; align-items: center; gap: 8px;
+      padding-right: 14px; margin-right: 6px;
+      border-right: 1px solid rgba(255,255,255,0.14);
+      cursor: pointer; user-select: none;
     }
-    .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
-    select, input, button {
-      font: inherit; font-size: 14px; padding: 8px 10px;
-      border-radius: 6px; border: 1px solid var(--border);
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: linear-gradient(135deg, #0088ff, #004bb5);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff;
+      letter-spacing: -0.5px;
     }
-    button {
-      background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600;
+    .brand-text { display: flex; flex-direction: column; line-height: 1.05; }
+    .brand-text strong { font-size: 13px; letter-spacing: 1px; color: #fff; }
+    .brand-text span { font-size: 9.5px; letter-spacing: 1.4px; color: #94a3b8; text-transform: uppercase; }
+
+    .nav-btn {
+      background: transparent; color: #cbd5e1; border: none;
+      padding: 7px 11px; border-radius: 5px; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
     }
-    button:hover { background: var(--accent-hover); }
-    button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--border); }
-    button.secondary:hover { background: #f1f5f9; }
-    button.danger { background: #b91c1c; color: #fff; }
-    button:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 3px solid #60a5fa; outline-offset: 1px;
+    .nav-btn:hover { background: var(--top-hover); color: #fff; }
+    .nav-btn.active { background: rgba(0, 119, 237, 0.22); color: #60b0ff; font-weight: 600; }
+
+    .global-search {
+      display: flex; align-items: center; background: #fff; border-radius: 5px;
+      padding: 0 8px; height: 32px; width: 175px;
+      transition: width 0.2s, box-shadow 0.2s;
     }
-    main { max-width: 1240px; margin: 20px auto; padding: 0 16px 40px; }
+    .global-search:focus-within { width: 225px; box-shadow: 0 0 0 2px #3b9eff; }
+    .global-search svg { color: #64748b; flex-shrink: 0; }
+    .global-search input {
+      border: none; outline: none; background: transparent; color: #111827;
+      font-size: 12.5px; width: 100%; padding: 0 6px;
+    }
+
+    .top-pill {
+      display: flex; align-items: center; gap: 6px; font-size: 12px;
+      color: #e2e8f0; padding: 4px 8px; border-radius: 5px; white-space: nowrap;
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block; }
+    .live-dot.ok { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .live-dot.err { background: #ef4444; }
+    .prop-select {
+      background: #272e3a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 5px; padding: 4px 8px; font-size: 12px; max-width: 190px; cursor: pointer;
+    }
+    .logout-btn {
+      background: rgba(255,255,255,0.08); color: #f1f5f9;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 5px;
+      padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600;
+    }
+    .logout-btn:hover { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; }
+
+    /* ---------------- Sub-brand Strip ---------------- */
+    .substrip {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 22px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 12.5px; color: var(--muted);
+    }
+    .powered { font-size: 14px; color: #7c8798; font-weight: 600; letter-spacing: 0.2px; }
+    .powered strong { color: #0077ed; font-weight: 800; }
+
+    /* ---------------- Electric-Blue 2x6 Action Tile Grid ---------------- */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: #0055b3;
+      border-bottom: 2px solid #004494;
+      box-shadow: 0 3px 12px rgba(0, 68, 148, 0.18);
+    }
+    .action-tile {
+      background: linear-gradient(180deg, var(--tile-a) 0%, var(--tile-b) 100%);
+      border: none;
+      border-right: 1px solid rgba(255,255,255,0.22);
+      border-bottom: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      padding: 15px 12px;
+      display: flex; align-items: center; gap: 11px;
+      text-align: left; cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+      min-height: 64px;
+    }
+    .action-tile:hover {
+      background: linear-gradient(180deg, #0d8aff 0%, #006ad9 100%);
+      transform: translateY(-1px);
+      z-index: 2;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    }
+    .action-tile:active { transform: translateY(0); filter: brightness(0.95); }
+    .action-tile:focus-visible { outline: 3px solid #fde047; outline-offset: -3px; z-index: 3; }
+    .action-tile svg { width: 26px; height: 26px; flex-shrink: 0; opacity: 0.96; }
+    .action-tile .t-label { font-size: 13px; font-weight: 600; line-height: 1.2; }
+    .action-tile .t-sub { font-size: 10.5px; color: rgba(255,255,255,0.78); font-weight: 400; margin-top: 2px; }
+
+    /* ---------------- Main Layout ---------------- */
+    .home-grid {
+      max-width: 1400px;
+      margin: 18px auto 36px;
+      padding: 0 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* ---------------- Charcoal Live Snapshot Deck ---------------- */
+    .hero-deck {
+      background: linear-gradient(155deg, var(--deck-a) 0%, var(--deck-b) 100%);
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 26px 28px 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+      border: 1px solid rgba(255,255,255,0.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-deck::before {
+      content: "";
+      position: absolute; top: -60px; right: -60px; width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(0, 119, 237, 0.22), transparent 68%);
+      pointer-events: none;
+    }
+
+    .deck-top {
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr 1fr 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 28px;
+      position: relative;
+    }
+    .greeting h1 {
+      margin: 0; font-size: 32px; font-weight: 300; line-height: 1.12; letter-spacing: -0.5px;
+    }
+    .greeting p { margin: 8px 0 0; font-size: 12.5px; color: #94a3b8; }
+
+    .occ-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .occ-ring {
+      width: 86px; height: 86px; border-radius: 50%;
+      background: conic-gradient(#22a7f0 calc(var(--pct, 0) * 1%), rgba(255,255,255,0.12) 0);
+      display: grid; place-items: center;
+      transition: background 0.4s ease;
+    }
+    .occ-ring-inner {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: #1e232c; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .occ-ring-inner strong { font-size: 20px; font-weight: 700; line-height: 1; }
+    .occ-ring-inner span { font-size: 9px; color: #94a3b8; text-transform: uppercase; margin-top: 2px; }
+    .adr-block { text-align: center; }
+    .adr-block strong { font-size: 22px; font-weight: 300; letter-spacing: -0.3px; }
+    .adr-block span { display: block; font-size: 10.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .stat-stack { display: flex; flex-direction: column; gap: 10px; }
+    .stat-item {
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer; padding: 3px 6px; border-radius: 6px;
+      transition: background 0.15s;
+    }
+    .stat-item:hover { background: rgba(255,255,255,0.07); }
+    .stat-num { font-size: 26px; font-weight: 300; min-width: 40px; text-align: right; line-height: 1; color: #fff; }
+    .stat-num.accent { color: #38bdf8; }
+    .stat-num.warn { color: #fbbf24; }
+    .stat-lbl { font-size: 11.5px; color: #94a3b8; line-height: 1.2; }
+
+    /* Stacked Room Bar */
+    .bar-section { margin-top: 20px; }
+    .bar-label-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: #94a3b8; margin-bottom: 8px;
+    }
+    .bar-row { display: flex; align-items: center; gap: 12px; }
+    .bar-side {
+      min-width: 68px; display: flex; align-items: center; gap: 6px;
+      color: #cbd5e1; font-size: 12px;
+    }
+    .bar-side strong { font-size: 22px; font-weight: 300; color: #fff; }
+    .stacked-bar {
+      flex: 1; height: 36px; border-radius: 6px; overflow: hidden;
+      display: flex; background: rgba(255,255,255,0.06);
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.35);
+    }
+    .seg {
+      height: 100%; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff;
+      cursor: pointer; transition: filter 0.15s, flex-grow 0.4s ease;
+      border-right: 1px solid rgba(15, 23, 42, 0.35);
+      min-width: 28px;
+      padding: 0 4px;
+    }
+    .seg:last-child { border-right: none; }
+    .seg:hover { filter: brightness(1.16); }
+    .seg.s-ci { background: #0077ed; }
+    .seg.s-stay { background: #64748b; }
+    .seg.s-vac { background: #1f8a70; }
+    .seg.s-dirty { background: #d97706; }
+    .seg.s-ooo { background: #dc2626; }
+    .seg.t-0 { background: #3b4657; }
+    .seg.t-1 { background: #4d5d73; }
+    .seg.t-2 { background: #0f4c81; }
+    .seg.t-3 { background: #1e293b; }
+
+    .bar-legend {
+      display: flex; flex-wrap: wrap; gap: 12px; margin-top: 9px;
+      font-size: 11px; color: #94a3b8;
+    }
+    .bar-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+    .rt-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .rt-chip {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 7px; padding: 8px 10px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .rt-chip:hover { background: rgba(0,119,237,0.22); border-color: rgba(56,189,248,0.5); }
+    .rt-chip .code { font-size: 11px; font-weight: 700; color: #38bdf8; }
+    .rt-chip .rate { font-size: 13px; color: #fff; font-weight: 600; }
+    .rt-chip .cnt { font-size: 11px; color: #94a3b8; }
+
+    /* ---------------- Right Operations & Security Brief Panel ---------------- */
+    .news-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    .news-tabs {
+      display: flex; border-bottom: 1px solid var(--border); background: #f8fafc;
+    }
+    .news-tab {
+      flex: 1; background: transparent; border: none; padding: 12px 10px;
+      font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer;
+      border-bottom: 2px solid transparent; transition: all 0.15s;
+    }
+    .news-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: #fff; }
+    .news-body { padding: 18px 20px; }
+
+    .alert-card {
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+      cursor: pointer; transition: background 0.15s, transform 0.12s;
+      background: #fff;
+    }
+    .alert-card:hover { background: #f8fafc; transform: translateX(2px); }
+    .alert-card.high { border-left-color: #e11d48; }
+    .alert-card.warn { border-left-color: #f59e0b; }
+    .alert-card strong { display: block; font-size: 13px; color: var(--ink); }
+    .alert-card span { font-size: 12px; color: var(--muted); }
+
+    .imp-badge {
+      display: inline-block; background: #111827; color: #fff;
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px;
+      padding: 3px 8px; border-radius: 3px; margin-right: 6px;
+    }
+    .sec-title { font-size: 18px; font-weight: 600; margin: 10px 0; line-height: 1.3; }
+    .sec-copy { font-size: 13px; color: #475569; margin: 8px 0; }
+
+    .feed-item {
+      padding: 8px 0; border-bottom: 1px solid #eef2f6; font-size: 12.5px;
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+    .feed-item:last-child { border-bottom: none; }
+
+    /* ---------------- Inner Workspace Views ---------------- */
+    .workspace-wrap { max-width: 1360px; margin: 18px auto 40px; padding: 0 18px; }
     .card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 18px; margin-bottom: 16px;
+      border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-    .login-wrap { max-width: 480px; margin: 40px auto; }
-    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .card h2 { margin-top: 0; font-size: 18px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
     .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fafbfd; }
-    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .kpi .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .tab { background: #fff; color: var(--ink); border: 1px solid var(--border); }
-    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi .value { font-size: 21px; font-weight: 700; margin-top: 2px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 145px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    select, input, button.btn {
+      font: inherit; font-size: 13.5px; padding: 8px 10px;
+      border-radius: 6px; border: 1px solid var(--border);
+    }
+    button.btn, .btn-link {
+      background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600;
+      padding: 8px 12px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button.btn:hover, .btn-link:hover { background: var(--accent-dark); }
+    button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    button.btn.secondary:hover { background: #f1f5f9; }
+    button.btn.danger { background: #dc2626; color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); background: #fafbfd; }
+    .table-wrap { overflow-x: auto; }
+    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .pill.err { background: var(--err-bg); color: var(--err-ink); }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .hidden { display: none !important; }
+
     .cal-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-    .cal-table { border-collapse: collapse; font-size: 11.5px; min-width: 1100px; }
+    .cal-table { border-collapse: collapse; font-size: 11px; min-width: 1100px; }
     .cal-table th, .cal-table td { border: 1px solid #e5eaf1; padding: 4px 5px; text-align: center; white-space: nowrap; }
     .cal-table th.room-col, .cal-table td.room-col { position: sticky; left: 0; background: #fafbfd; z-index: 2; text-align: left; min-width: 96px; font-weight: 600; }
     .cell-stay { background: #dbeafe; color: #1e3a8a; font-weight: 600; }
     .cell-ooo { background: #fee2e2; color: #991b1b; font-weight: 600; }
-    .cell-free { background: #ffffff; color: #94a3b8; }
-    .cal-type-row td { background: #f1f5f9; font-weight: 600; color: #0f4c81; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    th { font-size: 12px; text-transform: uppercase; color: var(--muted); }
-    .table-wrap { overflow-x: auto; }
-    .pill {
-      display: inline-block; font-size: 11.5px; font-weight: 600;
-      padding: 2px 8px; border-radius: 999px;
+    .cell-free { background: #fff; color: #94a3b8; }
+    .cal-type-row td { background: #f1f5f9; font-weight: 700; color: #0f4c81; }
+
+    /* ---------------- Flash Toast ---------------- */
+    .flash-toast {
+      position: fixed; top: 62px; right: 18px; z-index: 60;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+      max-width: 420px;
     }
-    .pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
-    .pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
-    .pill.err { background: var(--err-bg); color: var(--err-ink); }
-    .msg { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13.5px; }
-    .msg.err { background: var(--err-bg); color: var(--err-ink); border: 1px solid #f5c2c2; }
-    .msg.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid #b6e3c6; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-    .field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
-    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .muted { color: var(--muted); font-size: 13px; }
-    .hidden { display: none !important; }
-    .demo-list button { font-size: 12px; padding: 5px 8px; margin: 3px 3px 0 0; }
+    .flash-toast.ok { background: #065f46; color: #ecfdf5; }
+    .flash-toast.err { background: #991b1b; color: #fef2f2; }
+
+    /* ---------------- Floating Help Concierge Button ---------------- */
+    .fab-help {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      color: #fff; border: none; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(225, 29, 72, 0.42);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 800; letter-spacing: 0.6px;
+      transition: transform 0.15s;
+    }
+    .fab-help:hover { transform: scale(1.06); }
+    .fab-badge {
+      position: absolute; top: -2px; left: -2px;
+      background: #f59e0b; color: #111827; font-size: 10.5px; font-weight: 800;
+      min-width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center;
+      border: 2px solid #fff;
+    }
+    .help-popover {
+      position: fixed; bottom: 86px; right: 20px; z-index: 51;
+      width: 320px; background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+      font-size: 12.5px;
+    }
+
+    /* ---------------- Login Screen ---------------- */
+    .login-shell {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0d2137 0%, #15355a 55%, #005fc4 100%);
+      display: grid; place-items: center; padding: 20px;
+    }
+    .login-card {
+      background: #fff; border-radius: 14px; padding: 32px 30px;
+      width: 100%; max-width: 460px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+    }
+    .demo-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .demo-chips button {
+      font-size: 11.5px; padding: 5px 9px; border-radius: 999px;
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b; cursor: pointer;
+    }
+    .demo-chips button:hover { background: #e0f2fe; border-color: #38bdf8; }
+
+    /* ---------------- Responsive ---------------- */
+    @media (max-width: 1120px) {
+      .tile-grid { grid-template-columns: repeat(3, 1fr); }
+      .home-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .tile-grid { grid-template-columns: repeat(2, 1fr); }
+      .deck-top { grid-template-columns: 1fr 1fr; }
+      .nav-btn, .global-search { display: none; }
+      .topbar { padding: 0 10px; }
+      .greeting h1 { font-size: 24px; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span>EASEZ TECH</span>
-      <span class="badge">EasezPMS · Phase 1</span>
-      <span id="hdr-business-date" class="badge hidden"></span>
-    </div>
-    <div id="hdr-controls" class="header-controls hidden">
-      <label for="property-select" class="muted" style="color:#cbd5e1">Property:</label>
-      <select id="property-select" aria-label="Switch active property"></select>
-      <span id="hdr-user"></span>
-      <button id="btn-sign-out" class="secondary">Sign out</button>
-    </div>
-  </header>
+  <div id="flash" class="flash-toast hidden" role="status" aria-live="polite"></div>
 
-  <main>
-    <div id="flash" class="msg hidden" role="status" aria-live="polite"></div>
-
-    <!-- Sign In View -->
-    <section id="view-login" class="login-wrap card">
-      <h1 style="margin-top:0">Operator Sign In</h1>
-      <p class="muted">Secure cloud access for independent hotels (FR-001, FR-006, NFR-014).</p>
+  <!-- ================= SIGN IN VIEW ================= -->
+  <section id="view-login" class="login-shell">
+    <div class="login-card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px">
+        <div class="brand-mark" style="width:38px;height:38px;font-size:18px">EZ</div>
+        <div>
+          <div style="font-weight:800; font-size:19px; letter-spacing:0.3px">EASEZ TECH</div>
+          <div style="font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:1.1px">EasezPMS Cloud Operations</div>
+        </div>
+      </div>
+      <h1 style="margin:0 0 6px; font-size:22px">Welcome back</h1>
+      <p class="muted" style="margin:0 0 18px">Sign in to manage reservations, front desk, housekeeping &amp; night audit.</p>
       <form id="login-form">
         <div class="field" style="margin-bottom:10px">
           <label for="login-email">Work email</label>
@@ -132,47 +473,237 @@
           <label for="login-password">Password</label>
           <input id="login-password" type="password" required autocomplete="current-password" />
         </div>
-        <div class="field" style="margin-bottom:14px">
-          <label for="login-mfa">MFA code (required for Owner/Admin accounts)</label>
-          <input id="login-mfa" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" />
+        <div class="field" style="margin-bottom:16px">
+          <label for="login-mfa">MFA code (Owner/Admin accounts only)</label>
+          <input id="login-mfa" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit rotating code" />
         </div>
-        <button type="submit" style="width:100%">Sign in</button>
+        <button type="submit" class="btn" style="width:100%; justify-content:center; padding:11px">Sign in to Command Center</button>
       </form>
-      <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border)">
-        <div class="muted" style="margin-bottom:6px"><strong>Synthetic dev accounts</strong> (password printed in server console):</div>
-        <div class="demo-list">
-          <button type="button" class="secondary" onclick="fillDemo('manager@harborview.example')">Manager (no MFA)</button>
-          <button type="button" class="secondary" onclick="fillDemo('desk@harborview.example')">Front Desk</button>
-          <button type="button" class="secondary" onclick="fillDemo('hk@harborview.example')">Housekeeping</button>
-          <button type="button" class="secondary" onclick="fillDemo('finance@harborview.example')">Finance</button>
-          <button type="button" class="secondary" onclick="fillDemo('owner@harborview.example')">Owner (MFA)</button>
+      <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border)">
+        <div class="muted"><strong>Quick-fill dev accounts</strong> (password: <code>EasezDemo!2026</code>):</div>
+        <div class="demo-chips">
+          <button type="button" onclick="fillDemo('manager@harborview.example')">Manager (no MFA)</button>
+          <button type="button" onclick="fillDemo('desk@harborview.example')">Front Desk</button>
+          <button type="button" onclick="fillDemo('hk@harborview.example')">Housekeeping</button>
+          <button type="button" onclick="fillDemo('finance@harborview.example')">Finance</button>
+          <button type="button" onclick="fillDemo('owner@harborview.example')">Owner (MFA)</button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ================= AUTHENTICATED SHELL ================= -->
+  <div id="view-app" class="hidden">
+    <!-- Top Dark Global Command Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo" onclick="openTab('home')" title="Return to Command Center">
+          <div class="brand-mark">EZ</div>
+          <div class="brand-text">
+            <strong>EASEZ PMS</strong>
+            <span>Command Center</span>
+          </div>
+        </div>
+        <button class="nav-btn active" data-nav="home" onclick="openTab('home')">Home</button>
+        <button class="nav-btn" data-nav="reservations" onclick="openTab('reservations')">Find</button>
+        <button class="nav-btn" data-nav="calendar" onclick="openTab('calendar')">Calendar</button>
+        <button class="nav-btn" data-nav="frontdesk" onclick="openTab('frontdesk')">Front Desk</button>
+        <button class="nav-btn" data-nav="housekeeping" onclick="openTab('housekeeping')">Housekeeping</button>
+        <button class="nav-btn" data-nav="billing" onclick="openTab('billing')">Folios</button>
+        <button class="nav-btn" data-nav="reports" onclick="openTab('reports')">Reports</button>
+        <button class="nav-btn" data-nav="setup" onclick="openTab('setup')">Manage</button>
+      </div>
+      <div class="topbar-right">
+        <form class="global-search" id="global-search-form">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="global-search-input" type="text" placeholder="Room #, Guest, Conf #" aria-label="Global search" />
+        </form>
+        <span class="top-pill" title="Live updates status"><span id="live-dot" class="live-dot"></span></span>
+        <select id="property-select" class="prop-select" aria-label="Switch active property"></select>
+        <span id="hdr-user" class="top-pill" style="font-weight:600"></span>
+        <span id="hdr-bdate" class="top-pill" style="color:#93c5fd;font-weight:600"></span>
+        <button id="btn-sign-out" class="logout-btn">Logout</button>
+      </div>
+    </header>
+
+    <!-- Subtle Sub-brand Strip -->
+    <div class="substrip">
+      <div id="substrip-prop">Active property</div>
+      <div class="powered">Powered by <strong>EASEZ TECH™</strong></div>
+    </div>
+
+    <!-- Electric-Blue 2x6 Quick-Action Tile Grid -->
+    <nav class="tile-grid" aria-label="Quick hotel actions">
+      <button class="action-tile" onclick="openTab('guests')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v3m0 3h.01"/></svg>
+        <div><div class="t-label">Find Guest</div><div class="t-sub">Profiles &amp; duplicates</div></div>
+      </button>
+      <button class="action-tile" onclick="openCreateBooking('direct')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6m-3-3h6"/></svg>
+        <div><div class="t-label">Create Reservation</div><div class="t-sub">New direct / phone</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('reservations')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+        <div><div class="t-label">Find Reservation</div><div class="t-sub">Search &amp; modify</div></div>
+      </button>
+      <button class="action-tile" onclick="openCreateBooking('walk_in')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-9 4 2 2 7M10 12l-2-4 5-1 3 4"/></svg>
+        <div><div class="t-label">Walk-In</div><div class="t-sub">Same-day arrival</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('frontdesk')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h20M6 12l4-1 8-6 2 2-6 8-1 4-3-3-3 1z"/></svg>
+        <div><div class="t-label">Departures List</div><div class="t-sub">Check-outs due</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('availability')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>
+        <div><div class="t-label">Rates &amp; Quote</div><div class="t-sub">Live tax calculator</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('frontdesk')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12 21 2m-4 4 3 3m-6-1 2 2"/></svg>
+        <div><div class="t-label">View Arrivals</div><div class="t-sub">Today's check-ins</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('reports')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+        <div><div class="t-label">Reports &amp; KPIs</div><div class="t-sub">ADR, RevPAR, CSV</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('calendar')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M8 5v14M16 5v14"/></svg>
+        <div><div class="t-label">30-Day Calendar</div><div class="t-sub">Tape-chart view</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('frontdesk')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        <div><div class="t-label">In-House List</div><div class="t-sub">Active stays</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('housekeeping')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v8m-5 4h10l2 8H5l2-8zM8 10h8"/></svg>
+        <div><div class="t-label">Housekeeping</div><div class="t-sub">Tasks &amp; inspection</div></div>
+      </button>
+      <button class="action-tile" onclick="openTab('nightaudit')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div><div class="t-label">Night Audit</div><div class="t-sub">Close business date</div></div>
+      </button>
+    </nav>
+
+    <!-- ================= HOME COMMAND CENTER ================= -->
+    <section id="tab-home" class="home-grid">
+      <!-- Left: Charcoal Live Property Snapshot Deck -->
+      <div class="hero-deck">
+        <div class="deck-top">
+          <div class="greeting">
+            <h1 id="home-greeting">Good Afternoon,<br/>Operator!</h1>
+            <p id="home-subtitle">Loading live snapshot…</p>
+          </div>
+          <div class="occ-ring-wrap">
+            <div class="occ-ring" id="home-occ-ring" style="--pct: 0">
+              <div class="occ-ring-inner">
+                <strong id="home-occ-val">0%</strong>
+                <span>Occupancy</span>
+              </div>
+            </div>
+            <div class="adr-block">
+              <strong id="home-adr-val">$0.00</strong>
+              <span>Expected ADR</span>
+            </div>
+          </div>
+          <div class="stat-stack">
+            <div class="stat-item" onclick="openTab('frontdesk')">
+              <span class="stat-num" id="st-arr-total">0</span>
+              <span class="stat-lbl">Total Arrivals<br/>Today</span>
+            </div>
+            <div class="stat-item" onclick="openTab('frontdesk')">
+              <span class="stat-num accent" id="st-ci-done">0</span>
+              <span class="stat-lbl">Check-Ins<br/>Completed</span>
+            </div>
+            <div class="stat-item" onclick="openTab('frontdesk')">
+              <span class="stat-num warn" id="st-ci-rem">0</span>
+              <span class="stat-lbl">Check-Ins<br/>Remaining</span>
+            </div>
+          </div>
+          <div class="stat-stack">
+            <div class="stat-item" onclick="openTab('frontdesk')">
+              <span class="stat-num" id="st-dep-total">0</span>
+              <span class="stat-lbl">Total Departures<br/>Today</span>
+            </div>
+            <div class="stat-item" onclick="openTab('housekeeping')">
+              <span class="stat-num warn" id="st-dirty">0</span>
+              <span class="stat-lbl">Vacant / Dirty<br/>Rooms</span>
+            </div>
+            <div class="stat-item" onclick="openTab('calendar')">
+              <span class="stat-num accent" id="st-avail">0</span>
+              <span class="stat-lbl">Total Rooms<br/>Available</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar 1: Live Operational Room Status Distribution -->
+        <div class="bar-section">
+          <div class="bar-label-row">
+            <span><strong>House Status Breakdown</strong> (click any segment to drill in)</span>
+            <span id="bar-total-rooms">0 total rooms</span>
+          </div>
+          <div class="bar-row">
+            <div class="bar-side">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01"/></svg>
+            </div>
+            <div class="stacked-bar" id="house-bar"></div>
+          </div>
+          <div class="bar-legend">
+            <span><i class="dot" style="background:#0077ed"></i>Check-Ins Due</span>
+            <span><i class="dot" style="background:#64748b"></i>Stayovers</span>
+            <span><i class="dot" style="background:#1f8a70"></i>Vacant Ready</span>
+            <span><i class="dot" style="background:#d97706"></i>Dirty / Clean</span>
+            <span><i class="dot" style="background:#dc2626"></i>Out of Order</span>
+          </div>
+        </div>
+
+        <!-- Bar 2: Available Rooms by Room Type & Nightly Rate -->
+        <div class="bar-section" style="margin-top:26px">
+          <div class="bar-label-row">
+            <span><strong>Available Inventory by Room Type</strong></span>
+            <span>Live rates for active business date</span>
+          </div>
+          <div class="bar-row">
+            <div class="bar-side">
+              <strong id="bar-avail-big">0</strong>
+              <span style="line-height:1.1;color:#94a3b8;font-size:11px">Avail</span>
+            </div>
+            <div class="stacked-bar" id="roomtype-bar"></div>
+          </div>
+          <div class="rt-grid" id="roomtype-chips"></div>
+        </div>
+      </div>
+
+      <!-- Right: Engaging Shift Alerts, Security & Live Feed -->
+      <aside class="news-panel">
+        <div class="news-tabs">
+          <button class="news-tab active" data-ntab="alerts" onclick="switchNewsTab('alerts')">Shift Alerts</button>
+          <button class="news-tab" data-ntab="security" onclick="switchNewsTab('security')">Security</button>
+          <button class="news-tab" data-ntab="feed" onclick="switchNewsTab('feed')">Live Feed</button>
+        </div>
+        <div class="news-body">
+          <div id="news-alerts">
+            <p class="muted">Loading shift brief…</p>
+          </div>
+          <div id="news-security" class="hidden">
+            <div><span class="imp-badge">IMPORTANT</span></div>
+            <div class="sec-title">Stay Vigilant. Cyber Threats Don't Take a Vacation.</div>
+            <p class="sec-copy">Protect guest privacy and hotel revenue. Never share your password, 6-digit MFA code, or guest payment receipts over phone or email.</p>
+            <p class="sec-copy"><strong>EASEZ TECH</strong> will <em>never</em> ask for your password or store raw card numbers inside EasezPMS. Report suspicious activity to your property owner immediately.</p>
+            <div id="sec-mfa-status" style="margin-top:12px"></div>
+          </div>
+          <div id="news-feed" class="hidden">
+            <div id="feed-list"><p class="muted">Recent audited actions will appear here.</p></div>
+          </div>
+        </div>
+      </aside>
     </section>
 
-    <!-- Authenticated Console -->
-    <section id="view-app" class="hidden">
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="frontdesk">Front Desk</button>
-        <button class="tab" data-tab="housekeeping">Housekeeping</button>
-        <button class="tab" data-tab="billing">Billing &amp; Folios</button>
-        <button class="tab" data-tab="nightaudit">Night Audit</button>
-        <button class="tab" data-tab="reports">Dashboard &amp; Reports</button>
-        <button class="tab" data-tab="calendar">30-Day Calendar</button>
-        <button class="tab" data-tab="reservations">Reservations</button>
-        <button class="tab" data-tab="guests">Guests</button>
-        <button class="tab" data-tab="availability">Availability &amp; Quotes</button>
-        <button class="tab" data-tab="rooms">Rooms &amp; Readiness</button>
-        <button class="tab" data-tab="rates">Rate Plans</button>
-        <button class="tab" data-tab="setup">Property Setup</button>
-        <button class="tab" data-tab="staff">Staff &amp; RBAC</button>
-        <button class="tab" data-tab="audit">Audit Log</button>
-      </div>
-
-      <div id="tab-frontdesk" class="card">
+    <!-- ================= INNER WORKSPACE TABS ================= -->
+    <main class="workspace-wrap" id="inner-workspace">
+      <div id="tab-frontdesk" class="card hidden">
         <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2 style="margin:0">Front Desk Operations (FR-030–FR-038)</h2>
-          <button type="button" class="secondary" onclick="loadFrontDesk()">Refresh Queues</button>
+          <h2>Front Desk Operations (FR-030–FR-038)</h2>
+          <button type="button" class="btn secondary" onclick="loadFrontDesk()">Refresh Queues</button>
         </div>
         <div id="fd-summary" class="grid" style="margin-bottom:14px"></div>
         <h3>Expected Arrivals</h3>
@@ -185,7 +716,7 @@
 
       <div id="tab-housekeeping" class="card hidden">
         <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2 style="margin:0">Housekeeping &amp; Maintenance (FR-039–FR-047)</h2>
+          <h2>Housekeeping &amp; Maintenance (FR-039–FR-047)</h2>
           <span id="sse-badge" class="pill warn">Live updates: connecting</span>
         </div>
         <div id="hk-summary" class="grid" style="margin-bottom:14px"></div>
@@ -196,21 +727,21 @@
       </div>
 
       <div id="tab-billing" class="card hidden">
-        <h2 style="margin-top:0">Guest Folios, Payments &amp; Invoices (FR-048–FR-055)</h2>
+        <h2>Guest Folios, Payments &amp; Invoices (FR-048–FR-055)</h2>
         <div class="row" style="margin-bottom:14px">
           <div class="field" style="min-width:260px"><label for="folio-res-select">Select reservation</label><select id="folio-res-select"></select></div>
-          <button type="button" onclick="loadSelectedFolio()">Open Folio</button>
-          <button type="button" class="secondary" onclick="issueFolioInvoice()">Issue Printable Invoice</button>
+          <button type="button" class="btn" onclick="loadSelectedFolio()">Open Folio</button>
+          <button type="button" class="btn secondary" onclick="issueFolioInvoice()">Issue Printable Invoice</button>
         </div>
         <div id="folio-content"><p class="muted">Select a reservation to view its immutable ledger.</p></div>
       </div>
 
       <div id="tab-nightaudit" class="card hidden">
         <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2 style="margin:0">Night Audit &amp; Business-Date Close (FR-057–FR-061, FR-066)</h2>
+          <h2>Night Audit &amp; Business-Date Close (FR-057–FR-061, FR-066)</h2>
           <div class="row">
-            <button type="button" class="secondary" onclick="loadNightAudit()">Refresh Preview</button>
-            <button type="button" onclick="runNightAuditClose()">Close Business Date</button>
+            <button type="button" class="btn secondary" onclick="loadNightAudit()">Refresh Preview</button>
+            <button type="button" class="btn" onclick="runNightAuditClose()">Close Business Date</button>
           </div>
         </div>
         <div id="na-content"></div>
@@ -218,12 +749,12 @@
 
       <div id="tab-reports" class="card hidden">
         <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2 style="margin:0">Operational Dashboard &amp; Financial Reports (FR-062–FR-065)</h2>
+          <h2>Dashboard &amp; Financial Reports (FR-062–FR-065)</h2>
           <div class="row">
             <input id="rep-start" type="date" value="2026-12-01" />
             <input id="rep-end" type="date" value="2026-12-31" />
-            <button type="button" class="secondary" onclick="loadReports()">Refresh</button>
-            <a id="rep-csv-link" class="badge" style="background:var(--accent);color:#fff;padding:8px 12px;border-radius:6px;text-decoration:none;font-size:13px" href="/api/v1/reports/export.csv?startDate=2026-12-01&endDate=2026-12-31">Export CSV</a>
+            <button type="button" class="btn secondary" onclick="loadReports()">Refresh</button>
+            <a id="rep-csv-link" class="btn-link" href="/api/v1/reports/export.csv?startDate=2026-12-01&endDate=2026-12-31">Export CSV</a>
           </div>
         </div>
         <div id="rep-content"></div>
@@ -231,11 +762,11 @@
 
       <div id="tab-calendar" class="card hidden">
         <div class="row" style="justify-content:space-between; margin-bottom:12px">
-          <h2 style="margin:0">30-Day Room Availability Calendar (FR-015)</h2>
+          <h2>30-Day Room Availability Calendar (FR-015)</h2>
           <div class="row">
             <select id="cal-type-filter" aria-label="Filter by room type"><option value="">All room types</option></select>
             <input id="cal-start" type="date" value="2026-12-20" />
-            <button type="button" onclick="loadCalendar()">Refresh</button>
+            <button type="button" class="btn" onclick="loadCalendar()">Refresh</button>
           </div>
         </div>
         <div id="cal-summary" class="grid" style="margin-bottom:12px"></div>
@@ -243,7 +774,7 @@
       </div>
 
       <div id="tab-reservations" class="card hidden">
-        <h2 style="margin-top:0">Reservations &amp; Bookings (FR-020–FR-029)</h2>
+        <h2>Reservations &amp; Bookings (FR-020–FR-029)</h2>
         <form id="res-create-form" class="card" style="background:#fafbfd; margin-bottom:16px">
           <div class="muted" style="margin-bottom:8px"><strong>New Reservation / Walk-In</strong></div>
           <div class="row">
@@ -252,45 +783,45 @@
             <div class="field"><label for="res-email">Email</label><input id="res-email" type="email" /></div>
             <div class="field"><label for="res-phone">Phone</label><input id="res-phone" /></div>
             <div class="field"><label for="res-rt">Room type</label><select id="res-rt" required></select></div>
-            <div class="field"><label for="res-in">Check-in</label><input id="res-in" type="date" value="2026-12-23" required /></div>
-            <div class="field"><label for="res-out">Check-out</label><input id="res-out" type="date" value="2026-12-26" required /></div>
+            <div class="field"><label for="res-in">Check-in</label><input id="res-in" type="date" value="2026-12-20" required /></div>
+            <div class="field"><label for="res-out">Check-out</label><input id="res-out" type="date" value="2026-12-22" required /></div>
             <div class="field" style="min-width:80px"><label for="res-adults">Adults</label><input id="res-adults" type="number" min="1" max="6" value="2" required /></div>
             <div class="field"><label for="res-source">Source</label><select id="res-source"><option value="direct">Direct</option><option value="phone">Phone</option><option value="walk_in">Walk-in</option></select></div>
-            <button type="submit">Create Booking</button>
+            <button type="submit" class="btn">Create Booking</button>
           </div>
         </form>
         <form id="res-search-form" class="row" style="margin-bottom:12px">
           <div class="field" style="min-width:240px"><label for="res-q">Search guest, conf #, room</label><input id="res-q" placeholder="HA-2026-1001 or Rostova" /></div>
           <div class="field"><label for="res-status">Status</label><select id="res-status"><option value="">All</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="cancelled">Cancelled</option><option value="no_show">No-show</option></select></div>
-          <button type="submit" class="secondary">Search</button>
+          <button type="submit" class="btn secondary">Search</button>
         </form>
         <div id="res-table" class="table-wrap"></div>
       </div>
 
       <div id="tab-guests" class="card hidden">
-        <h2 style="margin-top:0">Guest Profiles &amp; Duplicate Detection (FR-026–FR-028)</h2>
+        <h2>Guest Profiles &amp; Duplicate Detection (FR-026–FR-028)</h2>
         <form id="guest-search-form" class="row" style="margin-bottom:12px">
           <div class="field" style="min-width:240px"><label for="guest-q">Search guests</label><input id="guest-q" placeholder="Name, email, or phone" /></div>
-          <button type="submit" class="secondary">Search</button>
+          <button type="submit" class="btn secondary">Search</button>
         </form>
         <div id="guests-table" class="table-wrap"></div>
       </div>
 
       <div id="tab-availability" class="card hidden">
-        <h2 style="margin-top:0">Availability Search &amp; Rate Quote (FR-012, FR-016)</h2>
+        <h2>Availability Search &amp; Rate Quote (FR-012, FR-016)</h2>
         <form id="avail-form" class="row" style="margin-bottom:14px">
           <div class="field"><label for="av-in">Check-in</label><input id="av-in" type="date" value="2026-12-23" required /></div>
           <div class="field"><label for="av-out">Check-out</label><input id="av-out" type="date" value="2026-12-26" required /></div>
           <div class="field" style="min-width:90px"><label for="av-adults">Adults</label><input id="av-adults" type="number" min="1" max="6" value="2" required /></div>
           <div class="field" style="min-width:90px"><label for="av-children">Children</label><input id="av-children" type="number" min="0" max="6" value="0" /></div>
-          <button type="submit">Search</button>
+          <button type="submit" class="btn">Search</button>
         </form>
         <div id="avail-results" class="table-wrap"><p class="muted">Run a search to inspect live sellable capacity, peak rate overrides, taxes, and deposits.</p></div>
       </div>
 
       <div id="tab-rooms" class="card hidden">
         <div class="row" style="justify-content:space-between; margin-bottom:10px">
-          <h2 style="margin:0">Rooms &amp; Independent Status Dimensions (FR-039)</h2>
+          <h2>Rooms &amp; Readiness Status (FR-039)</h2>
           <span class="muted">Occupancy · Cleanliness · Operational</span>
         </div>
         <div id="rooms-summary" class="grid" style="margin-bottom:14px"></div>
@@ -298,97 +829,140 @@
       </div>
 
       <div id="tab-rates" class="card hidden">
-        <h2 style="margin-top:0">Rate Plans &amp; Date Overrides (FR-011)</h2>
+        <h2>Rate Plans &amp; Date Overrides (FR-011)</h2>
         <div id="rates-table" class="table-wrap"></div>
       </div>
 
       <div id="tab-setup" class="card hidden">
-        <h2 style="margin-top:0">Property Profile &amp; Go-Live Validation (FR-007–FR-010)</h2>
+        <h2>Property Setup, Staff &amp; Audit Trail</h2>
+        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap">
+          <button type="button" class="btn secondary" onclick="openTab('rooms')">Rooms</button>
+          <button type="button" class="btn secondary" onclick="openTab('rates')">Rate Plans</button>
+          <button type="button" class="btn secondary" onclick="openTab('staff')">Staff &amp; RBAC</button>
+          <button type="button" class="btn secondary" onclick="openTab('audit')">Audit Log</button>
+        </div>
         <div id="setup-content"></div>
       </div>
 
       <div id="tab-staff" class="card hidden">
-        <h2 style="margin-top:0">Staff &amp; Role Management (FR-003, FR-004)</h2>
+        <h2>Staff &amp; Role Management (FR-003, FR-004)</h2>
         <div id="staff-content" class="table-wrap"></div>
       </div>
 
       <div id="tab-audit" class="card hidden">
-        <h2 style="margin-top:0">Immutable Audit Trail (NFR-013)</h2>
+        <h2>Immutable Audit Trail (NFR-013)</h2>
         <div id="audit-content" class="table-wrap"></div>
       </div>
-    </section>
-  </main>
+    </main>
+
+    <!-- Floating Help / Concierge Button -->
+    <button type="button" class="fab-help" onclick="toggleHelp()" aria-label="Open EasezPMS help">
+      <span id="fab-count" class="fab-badge">0</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>HELP</span>
+    </button>
+    <div id="help-popover" class="help-popover hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>EASEZ TECH Support</strong>
+        <button type="button" class="btn secondary" style="padding:2px 7px;font-size:11px" onclick="toggleHelp()">Close</button>
+      </div>
+      <p class="muted" style="margin:0 0 8px">Active role: <code id="help-role">-</code></p>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div>• Press <strong>Search bar</strong> in header to jump straight to any guest, room #, or conf #.</div>
+        <div>• Click any <strong>blue action tile</strong> for 1-tap workflows.</div>
+        <div>• Click any <strong>room-type chip</strong> on the Home deck to book that type immediately.</div>
+        <div>• Live updates auto-refresh Housekeeping &amp; Home snapshots across devices.</div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const state = { session: null };
+    let sseSource = null;
 
     function fmtMoney(minorStr, currency) {
-      const n = Number(minorStr) / 100;
-      return `${n.toFixed(2)} ${currency}`;
+      return `${(Number(minorStr) / 100).toFixed(2)} ${currency}`;
     }
-
+    function fmtPriceShort(minorStr) {
+      return `$${(Number(minorStr) / 100).toFixed(2)}`;
+    }
+    function greetingForNow(fullName) {
+      const first = (fullName || 'Operator').split(' ')[0];
+      const h = new Date().getHours();
+      const tod = h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
+      return `Good ${tod},<br/>${first}!`;
+    }
     function flash(msg, kind = 'ok') {
       const el = document.getElementById('flash');
       el.textContent = msg;
-      el.className = `msg ${kind}`;
-      setTimeout(() => el.classList.add('hidden'), 5000);
+      el.className = `flash-toast ${kind}`;
+      clearTimeout(flash._t);
+      flash._t = setTimeout(() => el.classList.add('hidden'), 4200);
     }
-
     async function api(url, opts = {}) {
       const res = await fetch(url, {
         ...opts,
         headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error?.message || `Request failed (${res.status})`);
-      }
+      if (!res.ok) throw new Error(data?.error?.message || `Request failed (${res.status})`);
       return data;
     }
-
     function fillDemo(email) {
       document.getElementById('login-email').value = email;
+      document.getElementById('login-password').value = 'EasezDemo!2026';
       document.getElementById('login-email').focus();
+    }
+    function toggleHelp() {
+      document.getElementById('help-popover').classList.toggle('hidden');
+    }
+    function switchNewsTab(which) {
+      document.querySelectorAll('.news-tab').forEach((b) => b.classList.toggle('active', b.dataset.ntab === which));
+      ['alerts', 'security', 'feed'].forEach((k) => {
+        document.getElementById(`news-${k}`).classList.toggle('hidden', k !== which);
+      });
     }
 
     function renderHeader() {
       const s = state.session;
       const loginView = document.getElementById('view-login');
       const appView = document.getElementById('view-app');
-      const ctrl = document.getElementById('hdr-controls');
-      const bdate = document.getElementById('hdr-business-date');
-
       if (!s) {
         loginView.classList.remove('hidden');
         appView.classList.add('hidden');
-        ctrl.classList.add('hidden');
-        bdate.classList.add('hidden');
         return;
       }
-
       loginView.classList.add('hidden');
       appView.classList.remove('hidden');
-      ctrl.classList.remove('hidden');
-      bdate.classList.remove('hidden');
-      bdate.textContent = `Business Date: ${s.activeProperty.currentBusinessDate}`;
-      document.getElementById('hdr-user').textContent = `${s.user.fullName} · ${s.role}`;
+
+      document.getElementById('hdr-user').textContent = s.user.fullName;
+      document.getElementById('hdr-bdate').textContent = s.activeProperty.currentBusinessDate;
+      document.getElementById('substrip-prop').textContent =
+        `${s.activeProperty.name} · ${s.activeProperty.timezone} · ${s.activeProperty.currencyCode} · Role: ${s.role}`;
+      document.getElementById('help-role').textContent = s.role;
+      document.getElementById('sec-mfa-status').innerHTML = s.user.mfaEnabled
+        ? '<span class="pill ok">MFA Enabled on your account</span>'
+        : '<span class="pill warn">MFA Recommended — contact Owner to enable</span>';
 
       const sel = document.getElementById('property-select');
       sel.innerHTML = '';
       for (const p of s.availableProperties) {
         const opt = document.createElement('option');
         opt.value = p.id;
-        opt.textContent = `${p.name} (${p.role})`;
+        opt.textContent = p.name;
         if (p.id === s.activeProperty.id) opt.selected = true;
         sel.appendChild(opt);
       }
     }
 
-    async function loadTab(tab) {
-      document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('[id^="tab-"]').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
-
+    async function openTab(tab) {
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === tab));
+      document.getElementById('tab-home').classList.toggle('hidden', tab !== 'home');
+      document.querySelectorAll('#inner-workspace > div[id^="tab-"]').forEach((p) => {
+        p.classList.toggle('hidden', p.id !== `tab-${tab}`);
+      });
       try {
+        if (tab === 'home') await loadHome();
         if (tab === 'frontdesk') await loadFrontDesk();
         if (tab === 'housekeeping') await loadHousekeeping();
         if (tab === 'billing') await loadBillingTab();
@@ -403,15 +977,170 @@
         if (tab === 'staff') await loadStaff();
         if (tab === 'audit') await loadAudit();
       } catch (e) {
-        const target = document.getElementById(`tab-${tab}`);
-        const msg = document.createElement('p');
-        msg.className = 'msg err';
-        msg.textContent = e.message;
-        const old = target.querySelector('.msg.err');
-        if (old) old.remove();
-        target.appendChild(msg);
+        flash(e.message, 'err');
       }
     }
+
+    async function openCreateBooking(source) {
+      await openTab('reservations');
+      document.getElementById('res-source').value = source;
+      document.getElementById('res-in').value = state.session.activeProperty.currentBusinessDate;
+      document.getElementById('res-fn').focus();
+    }
+
+    async function loadHome() {
+      const snap = await api('/api/v1/home-snapshot');
+      const k = snap.kpis;
+
+      document.getElementById('home-greeting').innerHTML = greetingForNow(state.session.user.fullName);
+      document.getElementById('home-subtitle').textContent =
+        `${snap.property.name} · Business Date ${snap.property.businessDate}`;
+      document.getElementById('home-occ-ring').style.setProperty('--pct', String(k.occupancyPercent));
+      document.getElementById('home-occ-val').textContent = `${k.occupancyPercent}%`;
+      document.getElementById('home-adr-val').textContent = fmtPriceShort(k.expectedAdrMinor);
+
+      document.getElementById('st-arr-total').textContent = k.arrivalsTotal;
+      document.getElementById('st-ci-done').textContent = k.checkInsCompleted;
+      document.getElementById('st-ci-rem').textContent = k.checkInsRemaining;
+      document.getElementById('st-dep-total').textContent = k.departuresTotal;
+      document.getElementById('st-dirty').textContent = k.vacantDirty;
+      document.getElementById('st-avail').textContent = k.totalAvailable;
+      document.getElementById('bar-total-rooms').textContent = `${k.totalRooms} total rooms`;
+      document.getElementById('bar-avail-big').textContent = k.totalAvailable;
+
+      // Bar 1: House Status Breakdown
+      const segs = [
+        { label: 'Check-Ins Due', count: k.checkInsRemaining, cls: 's-ci', tab: 'frontdesk' },
+        { label: 'Stayovers', count: k.stayovers, cls: 's-stay', tab: 'frontdesk' },
+        { label: 'Vacant Ready', count: k.vacantReady, cls: 's-vac', tab: 'rooms' },
+        { label: 'Dirty / Needs Insp.', count: k.vacantDirty + k.awaitingInspection, cls: 's-dirty', tab: 'housekeeping' },
+        { label: 'Out of Order', count: k.outOfOrder, cls: 's-ooo', tab: 'housekeeping' },
+      ].filter((s) => s.count > 0);
+      document.getElementById('house-bar').innerHTML = segs.length
+        ? segs.map((s) => `<div class="seg ${s.cls}" style="flex-grow:${s.count}" title="${s.label}: ${s.count}" onclick="openTab('${s.tab}')">${s.count}</div>`).join('')
+        : '<div class="seg t-0" style="flex-grow:1">0</div>';
+
+      // Bar 2: Room-type availability bars + rate chips
+      const barClasses = ['t-0', 't-1', 't-2', 't-3'];
+      document.getElementById('roomtype-bar').innerHTML = snap.roomTypeBars.map((rt, i) =>
+        `<div class="seg ${barClasses[i % barClasses.length]}" style="flex-grow:${Math.max(rt.available, 1)}" title="${rt.name}: ${rt.available} avail @ ${fmtPriceShort(rt.rateMinor)}" onclick="bookRoomType('${rt.roomTypeId}')">${rt.available}</div>`,
+      ).join('');
+      document.getElementById('roomtype-chips').innerHTML = snap.roomTypeBars.map((rt) =>
+        `<div class="rt-chip" onclick="bookRoomType('${rt.roomTypeId}')">
+          <div class="code">${rt.code}</div>
+          <div class="rate">${fmtPriceShort(rt.rateMinor)}<span style="font-size:10px;color:#94a3b8;font-weight:400">/nt</span></div>
+          <div class="cnt">${rt.available} of ${rt.total} avail</div>
+        </div>`,
+      ).join('');
+
+      // Shift Alerts + Badge
+      document.getElementById('fab-count').textContent = snap.alerts.length;
+      document.getElementById('news-alerts').innerHTML = snap.alerts.length
+        ? snap.alerts.map((a) => `
+          <div class="alert-card ${a.severity}" onclick="openTab('${a.tab}')">
+            <strong>${a.title}</strong>
+            <span>${a.detail}</span>
+          </div>`).join('')
+        : '<p class="muted">All clear! No urgent operational alerts right now.</p>';
+
+      // Live Feed
+      document.getElementById('feed-list').innerHTML = snap.recentEvents.length
+        ? snap.recentEvents.map((e) => `
+          <div class="feed-item">
+            <div><code>${e.action}</code>${e.reason ? `<div class="muted">${e.reason}</div>` : ''}</div>
+            <span class="muted" style="white-space:nowrap">${e.createdAt.slice(11, 16)}</span>
+          </div>`).join('')
+        : `<p class="muted">${snap.isHkLimited ? 'Activity log restricted for Housekeeping role.' : 'No recent events yet.'}</p>`;
+    }
+
+    async function bookRoomType(roomTypeId) {
+      await openTab('reservations');
+      document.getElementById('res-rt').value = roomTypeId;
+      document.getElementById('res-fn').focus();
+    }
+
+    /* ---------------- SSE Live Sync ---------------- */
+    function connectLiveEvents() {
+      if (sseSource) sseSource.close();
+      if (!state.session) return;
+      const dot = document.getElementById('live-dot');
+      const badge = document.getElementById('sse-badge');
+      sseSource = new EventSource('/api/v1/events/stream');
+      sseSource.addEventListener('connected', () => {
+        if (dot) dot.className = 'live-dot ok';
+        if (badge) { badge.className = 'pill ok'; badge.textContent = 'Live updates: connected'; }
+      });
+      ['room_status_changed', 'hk_task_updated', 'maintenance_updated'].forEach((evt) => {
+        sseSource.addEventListener(evt, () => {
+          if (!document.getElementById('tab-home').classList.contains('hidden')) loadHome();
+          if (!document.getElementById('tab-housekeeping').classList.contains('hidden')) loadHousekeeping();
+          if (!document.getElementById('tab-rooms').classList.contains('hidden')) loadRooms();
+        });
+      });
+      sseSource.onerror = () => {
+        if (dot) dot.className = 'live-dot err';
+        if (badge) { badge.className = 'pill err'; badge.textContent = 'Live updates: reconnecting'; }
+      };
+    }
+
+    /* ---------------- Inner Tab Loaders ---------------- */
+    async function loadFrontDesk() {
+      const q = await api('/api/v1/front-desk/queues');
+      document.getElementById('fd-summary').innerHTML = `
+        <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:16px">${q.businessDate}</div></div>
+        <div class="kpi"><div class="label">Arrivals Today</div><div class="value">${q.arrivals.length}</div></div>
+        <div class="kpi"><div class="label">In-House</div><div class="value">${q.inHouse.length}</div></div>
+        <div class="kpi"><div class="label">Departures Due</div><div class="value">${q.departures.length}</div></div>
+        <div class="kpi"><div class="label">Exceptions</div><div class="value">${q.exceptions.length}</div></div>
+      `;
+      const row = (r, act) => `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td><td>${r.checkInDate} → ${r.checkOutDate}</td><td><span class="pill ${r.status === 'checked_in' ? 'ok' : 'warn'}">${r.status}</span></td><td>${act}</td></tr>`;
+      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.arrivals.map((r) => row(r, `<button type="button" class="btn" style="font-size:12px;padding:4px 8px" onclick="fdCheckIn('${r.id}')">Check In</button>`)).join('')}</tbody></table>` : '<p class="muted">No remaining arrivals today.</p>';
+      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.inHouse.map((r) => row(r, `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" class="btn" style="font-size:12px;padding:4px 8px" onclick="fdCheckOut('${r.id}')">Check Out</button>`)).join('')}</tbody></table>` : '<p class="muted">No guests currently in-house.</p>';
+      document.getElementById('fd-departures').innerHTML = (q.departures.length || q.exceptions.length) ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Note</th></tr></thead><tbody>${[...q.departures, ...q.exceptions].map((r) => row(r, r.status === 'checked_in' ? 'Departure due' : 'Needs attention')).join('')}</tbody></table>` : '<p class="muted">No departures or exceptions right now.</p>';
+    }
+    async function fdCheckIn(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-in`, { method: 'POST', body: JSON.stringify({ depositSatisfied: true }) }); flash('Guest checked in.'); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
+    async function fdCheckOut(id) { try { await api(`/api/v1/front-desk/reservations/${id}/check-out`, { method: 'POST', body: JSON.stringify({ balanceSettled: true }) }); flash('Guest checked out; room queued for cleaning.'); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
+    async function fdExtend(id, curOut) { const nextOut = prompt('New check-out date (YYYY-MM-DD):', curOut); if (!nextOut || nextOut === curOut) return; try { const res = await api(`/api/v1/front-desk/reservations/${id}/stay-dates`, { method: 'POST', body: JSON.stringify({ newCheckOutDate: nextOut }) }); flash(`Stay updated (delta: ${fmtMoney(res.priceDeltaMinor, state.session.activeProperty.currencyCode)}).`); await loadFrontDesk(); } catch (e) { flash(e.message, 'err'); } }
+
+    async function loadHousekeeping() {
+      const [summary, { tasks }, { issues }] = await Promise.all([
+        api('/api/v1/housekeeping/summary'),
+        api('/api/v1/housekeeping/tasks'),
+        api('/api/v1/maintenance/issues'),
+      ]);
+      document.getElementById('hk-summary').innerHTML = `
+        <div class="kpi"><div class="label">Ready</div><div class="value">${summary.rooms.ready}</div></div>
+        <div class="kpi"><div class="label">Dirty</div><div class="value">${summary.rooms.dirty}</div></div>
+        <div class="kpi"><div class="label">Cleaning</div><div class="value">${summary.rooms.cleaningInProgress}</div></div>
+        <div class="kpi"><div class="label">Clean (Inspect)</div><div class="value">${summary.rooms.clean}</div></div>
+        <div class="kpi"><div class="label">Out of Order</div><div class="value">${summary.rooms.outOfOrder}</div></div>
+        <div class="kpi"><div class="label">Open Tasks</div><div class="value">${summary.tasks.outstanding}</div></div>
+      `;
+      const canAdm = ['owner_admin', 'manager'].includes(state.session.role);
+      document.getElementById('hk-tasks').innerHTML = tasks.length
+        ? `<table><thead><tr><th>Room</th><th>Type</th><th>Priority</th><th>Status</th><th>Cleanliness</th><th>Assignee</th><th>Actions</th></tr></thead><tbody>${tasks.map((t) => `<tr>
+            <td><strong>#${t.roomNumber}</strong></td><td>${t.taskType}</td>
+            <td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'err' : 'warn'}">${t.priority}</span></td>
+            <td>${t.status}</td>
+            <td><span class="pill ${t.roomCleanlinessStatus === 'inspected' ? 'ok' : t.roomCleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${t.roomCleanlinessStatus}</span></td>
+            <td>${t.assigneeName ?? 'Unassigned'}</td>
+            <td>
+              ${t.status === 'assigned' || t.status === 'unassigned' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','start',${t.version})">Start</button>` : ''}
+              ${t.status !== 'completed' ? `<button type="button" class="btn" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','complete',${t.version})">Mark Clean</button>` : ''}
+              ${canAdm && t.roomCleanlinessStatus === 'clean' ? `<button type="button" class="btn" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkInspect('${t.roomId}','${t.id}',true)">Pass</button><button type="button" class="btn danger" style="font-size:12px;padding:3px 7px" onclick="hkInspect('${t.roomId}','${t.id}',false)">Fail</button>` : ''}
+            </td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No tasks found.</p>';
+      document.getElementById('hk-maint').innerHTML = issues.length
+        ? `<table><thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>State</th><th>Action</th></tr></thead><tbody>${issues.map((m) => `<tr>
+            <td><strong>#${m.roomNumber}</strong></td><td><strong>${m.title}</strong><br><span class="muted">${m.description}</span></td>
+            <td><span class="pill ${m.priority === 'high' || m.priority === 'urgent' ? 'err' : 'warn'}">${m.priority}</span></td>
+            <td>${m.status}</td><td>${m.roomOperationalStatus} / ${m.roomCleanlinessStatus}</td>
+            <td>${canAdm && m.status !== 'resolved' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:4px 8px" onclick="resolveMaint('${m.id}')">Return to Service</button>` : (m.resolutionNotes ?? '-')}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No maintenance issues logged.</p>';
+    }
+    async function hkProgress(id, action, expectedVersion) { try { await api(`/api/v1/housekeeping/tasks/${id}/progress`, { method: 'POST', body: JSON.stringify({ action, expectedVersion }) }); flash(action === 'start' ? 'Cleaning started.' : 'Room marked clean.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
+    async function hkInspect(roomId, taskId, passed) { const notes = passed ? 'Passed inspection' : prompt('Why did inspection fail?'); if (!passed && !notes) return; try { await api(`/api/v1/housekeeping/rooms/${roomId}/inspect`, { method: 'POST', body: JSON.stringify({ passed, notes, taskId }) }); flash(passed ? 'Room inspected & ready.' : 'Returned to dirty.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
+    async function resolveMaint(id) { const notes = prompt('Resolution notes (room stays dirty until cleaned/inspected):'); if (!notes) return; try { await api(`/api/v1/maintenance/issues/${id}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes: notes }) }); flash('Returned to service.'); await loadHousekeeping(); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadBillingTab() {
       const { reservations } = await api('/api/v1/reservations');
@@ -421,7 +1150,6 @@
       if (prev && reservations.some((r) => r.id === prev)) sel.value = prev;
       if (reservations.length) await loadSelectedFolio();
     }
-
     async function loadSelectedFolio() {
       const resId = document.getElementById('folio-res-select').value;
       if (!resId) return;
@@ -435,48 +1163,16 @@
           <div class="kpi"><div class="label">Balance Due</div><div class="value">${fmtMoney(f.balanceMinor, cur)}</div></div>
         </div>
         <div class="row" style="margin-bottom:14px">
-          <button type="button" class="secondary" onclick="postQuickCharge('${resId}')">+ Post Manual Charge</button>
-          <button type="button" onclick="recordQuickPayment('${resId}')">+ Record External Payment</button>
+          <button type="button" class="btn secondary" onclick="postQuickCharge('${resId}')">+ Post Manual Charge</button>
+          <button type="button" class="btn secondary" onclick="recordQuickPayment('${resId}')">+ Record External Payment</button>
         </div>
-        ${f.entries.length ? `<table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
-          <tbody>${f.entries.map((e) => `<tr><td>${e.businessDate}</td><td><code>${e.entryType}</code></td><td>${e.description}</td><td style="text-align:right">${fmtMoney(e.amountMinor, cur)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No posted entries yet.</p>'}
+        ${f.entries.length ? `<table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${f.entries.map((e) => `<tr><td>${e.businessDate}</td><td><code>${e.entryType}</code></td><td>${e.description}</td><td style="text-align:right">${fmtMoney(e.amountMinor, cur)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No posted entries yet.</p>'}
         ${f.invoices.length ? `<h3 style="margin-top:16px">Issued Invoices</h3><p>${f.invoices.map((i) => `<a href="/invoices/${i.id}" target="_blank" style="margin-right:12px"><strong>${i.invoiceNumber}</strong> (${fmtMoney(i.balanceMinor, cur)})</a>`).join('')}</p>` : ''}
       `;
     }
-
-    async function postQuickCharge(resId) {
-      const description = prompt('Charge description (e.g., Late Check-out Fee):');
-      if (!description) return;
-      const cents = Number(prompt('Unit amount in cents (e.g., 2500 = $25.00):', '2500'));
-      if (!cents) return;
-      try {
-        await api(`/api/v1/folios/${resId}/charges`, { method: 'POST', body: JSON.stringify({ description, quantity: 1, unitAmountMinor: cents, applyFeeTaxes: true }) });
-        flash('Charge posted to immutable ledger.');
-        await loadSelectedFolio();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
-    async function recordQuickPayment(resId) {
-      const cents = Number(prompt('Payment amount in cents (e.g., 15000 = $150.00):', '15000'));
-      if (!cents) return;
-      const referenceNumber = prompt('External receipt/terminal reference:', `TERM-${Date.now().toString().slice(-6)}`);
-      if (!referenceNumber) return;
-      try {
-        await api(`/api/v1/folios/${resId}/payments`, { method: 'POST', body: JSON.stringify({ method: 'external_card_terminal', amountMinor: cents, referenceNumber }) });
-        flash('Payment recorded (no card data stored).');
-        await loadSelectedFolio();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
-    async function issueFolioInvoice() {
-      const resId = document.getElementById('folio-res-select').value;
-      if (!resId) return;
-      try {
-        const { invoice } = await api(`/api/v1/folios/${resId}/invoices`, { method: 'POST' });
-        flash(`Issued invoice ${invoice.invoiceNumber}.`);
-        await loadSelectedFolio();
-      } catch (e) { flash(e.message, 'err'); }
-    }
+    async function postQuickCharge(resId) { const description = prompt('Charge description:'); if (!description) return; const cents = Number(prompt('Unit amount in cents (2500 = $25.00):', '2500')); if (!cents) return; try { await api(`/api/v1/folios/${resId}/charges`, { method: 'POST', body: JSON.stringify({ description, quantity: 1, unitAmountMinor: cents, applyFeeTaxes: true }) }); flash('Charge posted.'); await loadSelectedFolio(); } catch (e) { flash(e.message, 'err'); } }
+    async function recordQuickPayment(resId) { const cents = Number(prompt('Payment in cents (15000 = $150.00):', '15000')); if (!cents) return; const ref = prompt('External terminal reference:', `TERM-${Date.now().toString().slice(-6)}`); if (!ref) return; try { await api(`/api/v1/folios/${resId}/payments`, { method: 'POST', body: JSON.stringify({ method: 'external_card_terminal', amountMinor: cents, referenceNumber: ref }) }); flash('Payment recorded.'); await loadSelectedFolio(); } catch (e) { flash(e.message, 'err'); } }
+    async function issueFolioInvoice() { const resId = document.getElementById('folio-res-select').value; if (!resId) return; try { const { invoice } = await api(`/api/v1/folios/${resId}/invoices`, { method: 'POST' }); flash(`Issued ${invoice.invoiceNumber}.`); await loadSelectedFolio(); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadNightAudit() {
       const p = await api('/api/v1/night-audit/preview');
@@ -487,25 +1183,13 @@
           <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:17px">${p.businessDate}</div></div>
           <div class="kpi"><div class="label">Blocking Exceptions</div><div class="value">${p.blockingCount}</div></div>
           <div class="kpi"><div class="label">Info Exceptions</div><div class="value">${p.informationalCount}</div></div>
-          <div class="kpi"><div class="label">Nightly Charges Eligible</div><div class="value">${p.eligibleNightlyChargesCount}</div></div>
+          <div class="kpi"><div class="label">Eligible Charges</div><div class="value">${p.eligibleNightlyChargesCount}</div></div>
         </div>
-        ${p.exceptions.length ? `<table><thead><tr><th>Severity</th><th>Code</th><th>Detail</th></tr></thead>
-          <tbody>${p.exceptions.map((e) => `<tr><td><span class="pill ${e.severity === 'blocking' ? 'err' : 'warn'}">${e.severity}</span></td><td><code>${e.code}</code></td><td>${e.message}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No audit exceptions pending.</p>'}
-        ${hist.runs?.length ? `<h3 style="margin-top:16px">Closed Business Dates</h3><table><thead><tr><th>Date</th><th>Occ</th><th>Room Rev</th><th>Payments</th><th>Closed By Override</th></tr></thead>
-          <tbody>${hist.runs.map((r) => `<tr><td><strong>${r.businessDate}</strong></td><td>${r.occupiedRooms}/${r.sellableRooms}</td><td>${fmtMoney(r.roomRevenueMinor, cur)}</td><td>${fmtMoney(r.paymentsCollectedMinor, cur)}</td><td>${r.overrideReason ?? '-'}</td></tr>`).join('')}</tbody></table>` : ''}
+        ${p.exceptions.length ? `<table><thead><tr><th>Severity</th><th>Code</th><th>Detail</th></tr></thead><tbody>${p.exceptions.map((e) => `<tr><td><span class="pill ${e.severity === 'blocking' ? 'err' : 'warn'}">${e.severity}</span></td><td><code>${e.code}</code></td><td>${e.message}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No audit exceptions pending.</p>'}
+        ${hist.runs?.length ? `<h3 style="margin-top:16px">Closed Business Dates</h3><table><thead><tr><th>Date</th><th>Occ</th><th>Room Rev</th><th>Payments</th><th>Override</th></tr></thead><tbody>${hist.runs.map((r) => `<tr><td><strong>${r.businessDate}</strong></td><td>${r.occupiedRooms}/${r.sellableRooms}</td><td>${fmtMoney(r.roomRevenueMinor, cur)}</td><td>${fmtMoney(r.paymentsCollectedMinor, cur)}</td><td>${r.overrideReason ?? '-'}</td></tr>`).join('')}</tbody></table>` : ''}
       `;
     }
-
-    async function runNightAuditClose() {
-      const overrideReason = prompt('Optional override reason (required only if blocking exceptions remain):') || '';
-      try {
-        const res = await api('/api/v1/night-audit/close', { method: 'POST', body: JSON.stringify(overrideReason ? { overrideReason } : {}) });
-        flash(`Closed ${res.run.businessDate}. Active business date is now ${res.newBusinessDate}.`);
-        state.session.activeProperty.currentBusinessDate = res.newBusinessDate;
-        renderHeader();
-        await loadNightAudit();
-      } catch (e) { flash(e.message, 'err'); }
-    }
+    async function runNightAuditClose() { const overrideReason = prompt('Override reason (only needed if blocking exceptions remain):') || ''; try { const res = await api('/api/v1/night-audit/close', { method: 'POST', body: JSON.stringify(overrideReason ? { overrideReason } : {}) }); flash(`Closed ${res.run.businessDate}. Now ${res.newBusinessDate}.`); state.session.activeProperty.currentBusinessDate = res.newBusinessDate; renderHeader(); await loadNightAudit(); } catch (e) { flash(e.message, 'err'); } }
 
     async function loadReports() {
       const s = document.getElementById('rep-start').value;
@@ -525,331 +1209,93 @@
         ${rep ? `<h3>Financial Summary (${rep.startDate} → ${rep.endDate})</h3>
         <div class="grid">
           <div class="kpi"><div class="label">Room Revenue</div><div class="value">${fmtMoney(rep.totals.roomRevenueMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Ancillary Revenue</div><div class="value">${fmtMoney(rep.totals.ancillaryRevenueMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Ancillary</div><div class="value">${fmtMoney(rep.totals.ancillaryRevenueMinor, cur)}</div></div>
           <div class="kpi"><div class="label">Taxes</div><div class="value">${fmtMoney(rep.totals.taxTotalMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Payments Collected</div><div class="value">${fmtMoney(rep.totals.paymentsCollectedMinor, cur)}</div></div>
+          <div class="kpi"><div class="label">Payments</div><div class="value">${fmtMoney(rep.totals.paymentsCollectedMinor, cur)}</div></div>
           <div class="kpi"><div class="label">Refunds</div><div class="value">${fmtMoney(rep.totals.refundsMinor, cur)}</div></div>
-          <div class="kpi"><div class="label">Outstanding Balance</div><div class="value">${fmtMoney(rep.totals.outstandingBalanceMinor, cur)}</div></div>
-        </div>` : '<p class="muted">Financial report requires finance/manager/owner permission.</p>'}
+          <div class="kpi"><div class="label">Outstanding</div><div class="value">${fmtMoney(rep.totals.outstandingBalanceMinor, cur)}</div></div>
+        </div>` : '<p class="muted">Financial report requires finance/manager/owner role.</p>'}
       `;
-    }
-
-    let sseSource = null;
-    function connectLiveEvents() {
-      if (sseSource) sseSource.close();
-      if (!state.session) return;
-      const badge = document.getElementById('sse-badge');
-      sseSource = new EventSource('/api/v1/events/stream');
-      sseSource.addEventListener('connected', () => {
-        if (badge) { badge.className = 'pill ok'; badge.textContent = 'Live updates: connected'; }
-      });
-      ['room_status_changed', 'hk_task_updated', 'maintenance_updated'].forEach((evtName) => {
-        sseSource.addEventListener(evtName, () => {
-          const active = document.querySelector('.tab.active')?.dataset.tab;
-          if (active === 'housekeeping') loadHousekeeping();
-          if (active === 'rooms') loadRooms();
-        });
-      });
-      sseSource.onerror = () => {
-        if (badge) { badge.className = 'pill err'; badge.textContent = 'Live updates: reconnecting'; }
-      };
-    }
-
-    async function loadHousekeeping() {
-      const [summary, { tasks }, { issues }] = await Promise.all([
-        api('/api/v1/housekeeping/summary'),
-        api('/api/v1/housekeeping/tasks'),
-        api('/api/v1/maintenance/issues'),
-      ]);
-      document.getElementById('hk-summary').innerHTML = `
-        <div class="kpi"><div class="label">Ready to Assign</div><div class="value">${summary.rooms.ready}</div></div>
-        <div class="kpi"><div class="label">Dirty</div><div class="value">${summary.rooms.dirty}</div></div>
-        <div class="kpi"><div class="label">Cleaning</div><div class="value">${summary.rooms.cleaningInProgress}</div></div>
-        <div class="kpi"><div class="label">Clean (Inspect)</div><div class="value">${summary.rooms.clean}</div></div>
-        <div class="kpi"><div class="label">Out of Order</div><div class="value">${summary.rooms.outOfOrder}</div></div>
-        <div class="kpi"><div class="label">Open Tasks</div><div class="value">${summary.tasks.outstanding}</div></div>
-      `;
-      const canInspect = ['owner_admin', 'manager'].includes(state.session.role);
-      const canManageMaint = ['owner_admin', 'manager'].includes(state.session.role);
-      document.getElementById('hk-tasks').innerHTML = tasks.length
-        ? `<table><thead><tr><th>Room</th><th>Type</th><th>Priority</th><th>Status</th><th>Cleanliness</th><th>Assignee</th><th>Actions</th></tr></thead>
-          <tbody>${tasks.map((t) => `<tr>
-            <td><strong>#${t.roomNumber}</strong></td>
-            <td>${t.taskType}</td>
-            <td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'err' : 'warn'}">${t.priority}</span></td>
-            <td>${t.status}</td>
-            <td><span class="pill ${t.roomCleanlinessStatus === 'inspected' ? 'ok' : t.roomCleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${t.roomCleanlinessStatus}</span></td>
-            <td>${t.assigneeName ?? 'Unassigned'}</td>
-            <td>
-              ${t.status === 'assigned' || t.status === 'unassigned' ? `<button type="button" class="secondary" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','start',${t.version})">Start</button>` : ''}
-              ${t.status !== 'completed' ? `<button type="button" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkProgress('${t.id}','complete',${t.version})">Mark Clean</button>` : ''}
-              ${canInspect && t.roomCleanlinessStatus === 'clean' ? `<button type="button" style="font-size:12px;padding:3px 7px;margin-right:4px" onclick="hkInspect('${t.roomId}','${t.id}',true)">Pass</button><button type="button" class="danger" style="font-size:12px;padding:3px 7px" onclick="hkInspect('${t.roomId}','${t.id}',false)">Fail</button>` : ''}
-            </td>
-          </tr>`).join('')}</tbody></table>`
-        : '<p class="muted">No tasks found.</p>';
-
-      document.getElementById('hk-maint').innerHTML = issues.length
-        ? `<table><thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>Room State</th><th>Action</th></tr></thead>
-          <tbody>${issues.map((m) => `<tr>
-            <td><strong>#${m.roomNumber}</strong></td>
-            <td><strong>${m.title}</strong><br><span class="muted">${m.description}</span></td>
-            <td><span class="pill ${m.priority === 'high' || m.priority === 'urgent' ? 'err' : 'warn'}">${m.priority}</span></td>
-            <td>${m.status}</td>
-            <td>${m.roomOperationalStatus} / ${m.roomCleanlinessStatus}</td>
-            <td>${canManageMaint && m.status !== 'resolved' ? `<button type="button" class="secondary" style="font-size:12px;padding:4px 8px" onclick="resolveMaint('${m.id}')">Return to Service</button>` : (m.resolutionNotes ?? '-')}</td>
-          </tr>`).join('')}</tbody></table>`
-        : '<p class="muted">No maintenance issues logged.</p>';
-    }
-
-    async function hkProgress(taskId, action, expectedVersion) {
-      try {
-        await api(`/api/v1/housekeeping/tasks/${taskId}/progress`, { method: 'POST', body: JSON.stringify({ action, expectedVersion }) });
-        flash(action === 'start' ? 'Cleaning started.' : 'Room marked clean.');
-        await loadHousekeeping();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
-    async function hkInspect(roomId, taskId, passed) {
-      const notes = passed ? 'Passed inspection' : prompt('Why did inspection fail?');
-      if (!passed && !notes) return;
-      try {
-        await api(`/api/v1/housekeeping/rooms/${roomId}/inspect`, { method: 'POST', body: JSON.stringify({ passed, notes, taskId }) });
-        flash(passed ? 'Room marked inspected and ready.' : 'Room returned to dirty with explanation.');
-        await loadHousekeeping();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
-    async function resolveMaint(issueId) {
-      const resolutionNotes = prompt('Resolution notes (room stays dirty until cleaned & inspected):');
-      if (!resolutionNotes) return;
-      try {
-        await api(`/api/v1/maintenance/issues/${issueId}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes }) });
-        flash('Maintenance resolved; room returned to service (cleaning/inspection still required).');
-        await loadHousekeeping();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
-    async function loadFrontDesk() {
-      const q = await api('/api/v1/front-desk/queues');
-      document.getElementById('fd-summary').innerHTML = `
-        <div class="kpi"><div class="label">Business Date</div><div class="value" style="font-size:17px">${q.businessDate}</div></div>
-        <div class="kpi"><div class="label">Arrivals Today</div><div class="value">${q.arrivals.length}</div></div>
-        <div class="kpi"><div class="label">In-House Guests</div><div class="value">${q.inHouse.length}</div></div>
-        <div class="kpi"><div class="label">Departures Due</div><div class="value">${q.departures.length}</div></div>
-        <div class="kpi"><div class="label">Exceptions</div><div class="value">${q.exceptions.length}</div></div>
-      `;
-      const rowHtml = (r, actions) => `<tr>
-        <td><strong>${r.confirmationNumber}</strong></td>
-        <td>${r.guestName}</td>
-        <td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td>
-        <td>${r.checkInDate} → ${r.checkOutDate}</td>
-        <td><span class="pill ${r.status === 'checked_in' ? 'ok' : 'warn'}">${r.status}</span></td>
-        <td>${actions}</td>
-      </tr>`;
-
-      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Actions</th></tr></thead><tbody>${q.arrivals.map((r) => rowHtml(r, `<button type="button" style="font-size:12px;padding:4px 8px" onclick="fdCheckIn('${r.id}')">Check In</button>`)).join('')}</tbody></table>`
-        : '<p class="muted">No remaining arrivals for today.</p>';
-      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Actions</th></tr></thead><tbody>${q.inHouse.map((r) => rowHtml(r, `<button type="button" class="secondary" style="font-size:12px;padding:4px 8px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" style="font-size:12px;padding:4px 8px" onclick="fdCheckOut('${r.id}')">Check Out</button>`)).join('')}</tbody></table>`
-        : '<p class="muted">No guests currently checked in.</p>';
-      document.getElementById('fd-departures').innerHTML = (q.departures.length || q.exceptions.length)
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Note</th></tr></thead><tbody>${[...q.departures, ...q.exceptions].map((r) => rowHtml(r, r.status === 'checked_in' ? 'Departure due' : 'Needs attention')).join('')}</tbody></table>`
-        : '<p class="muted">No departures or exceptions right now.</p>';
-    }
-
-    async function fdCheckIn(id) {
-      try {
-        await api(`/api/v1/front-desk/reservations/${id}/check-in`, { method: 'POST', body: JSON.stringify({ depositSatisfied: true }) });
-        flash('Guest checked in successfully.');
-        await loadFrontDesk();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
-    async function fdCheckOut(id) {
-      try {
-        await api(`/api/v1/front-desk/reservations/${id}/check-out`, { method: 'POST', body: JSON.stringify({ balanceSettled: true }) });
-        flash('Guest checked out; room marked dirty & turnover task queued.');
-        await loadFrontDesk();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
-    async function fdExtend(id, currentOut) {
-      const nextOut = prompt('New check-out date (YYYY-MM-DD):', currentOut);
-      if (!nextOut || nextOut === currentOut) return;
-      try {
-        const res = await api(`/api/v1/front-desk/reservations/${id}/stay-dates`, { method: 'POST', body: JSON.stringify({ newCheckOutDate: nextOut }) });
-        flash(`Stay updated to ${nextOut} (delta: ${fmtMoney(res.priceDeltaMinor, state.session.activeProperty.currencyCode)}).`);
-        await loadFrontDesk();
-      } catch (e) { flash(e.message, 'err'); }
     }
 
     async function loadRoomTypeDropdowns() {
       try {
         const { roomTypes } = await api('/api/v1/room-types');
-        const resSel = document.getElementById('res-rt');
+        document.getElementById('res-rt').innerHTML = roomTypes.map((rt) => `<option value="${rt.id}">${rt.name} (${rt.code})</option>`).join('');
         const calSel = document.getElementById('cal-type-filter');
-        const prevCal = calSel.value;
-        resSel.innerHTML = roomTypes.map((rt) => `<option value="${rt.id}">${rt.name} (${rt.code})</option>`).join('');
+        const prev = calSel.value;
         calSel.innerHTML = `<option value="">All room types</option>` + roomTypes.map((rt) => `<option value="${rt.id}">${rt.name}</option>`).join('');
-        calSel.value = prevCal;
-      } catch { /* role may lack inventory.read */ }
+        calSel.value = prev;
+      } catch {}
     }
-
     async function loadCalendar() {
       await loadRoomTypeDropdowns();
       const startDate = document.getElementById('cal-start').value;
       const roomTypeId = document.getElementById('cal-type-filter').value;
-      const qs = new URLSearchParams({ startDate, days: '30', ...(roomTypeId ? { roomTypeId } : {}) });
-      const cal = await api(`/api/v1/calendar?${qs.toString()}`);
-
+      const cal = await api(`/api/v1/calendar?${new URLSearchParams({ startDate, days: '30', ...(roomTypeId ? { roomTypeId } : {}) })}`);
       document.getElementById('cal-summary').innerHTML = `
         <div class="kpi"><div class="label">Window</div><div class="value" style="font-size:15px">${cal.startDate} (${cal.days}d)</div></div>
-        <div class="kpi"><div class="label">Arrivals on Start Date</div><div class="value">${cal.arrivalsCount}</div></div>
-        <div class="kpi"><div class="label">Departures on Start Date</div><div class="value">${cal.departuresCount}</div></div>
+        <div class="kpi"><div class="label">Arrivals</div><div class="value">${cal.arrivalsCount}</div></div>
+        <div class="kpi"><div class="label">Departures</div><div class="value">${cal.departuresCount}</div></div>
         <div class="kpi"><div class="label">Rooms Shown</div><div class="value">${cal.rooms.length}</div></div>
       `;
-
       const head = `<tr><th class="room-col">Room / Type</th>${cal.dates.map((d) => `<th>${d.slice(5)}</th>`).join('')}</tr>`;
-      const availRows = cal.availabilityByType.map((t) =>
-        `<tr class="cal-type-row"><td class="room-col">${t.code} (${t.totalRooms})</td>${t.daily.map((x) => `<td>${x.sellable}</td>`).join('')}</tr>`,
-      ).join('');
-      const roomRows = cal.rooms.map((r) => {
-        const cells = cal.dates.map((d) => {
-          const blk = r.blocks.find((b) => b.startDate <= d && d < b.endDate);
-          if (blk) return `<td class="cell-ooo" title="${blk.reason}">OOO</td>`;
-          const stay = r.stays.find((s) => s.checkInDate <= d && d < s.checkOutDate);
-          if (stay) return `<td class="cell-stay" title="${stay.confirmationNumber} — ${stay.guestName}">${stay.guestName.split(' ')[0].slice(0, 5)}</td>`;
-          return `<td class="cell-free">·</td>`;
-        }).join('');
-        return `<tr><td class="room-col">${r.roomNumber} <span class="muted" style="font-size:10px">${r.roomTypeCode}</span></td>${cells}</tr>`;
-      }).join('');
+      const availRows = cal.availabilityByType.map((t) => `<tr class="cal-type-row"><td class="room-col">${t.code} (${t.totalRooms})</td>${t.daily.map((x) => `<td>${x.sellable}</td>`).join('')}</tr>`).join('');
+      const roomRows = cal.rooms.map((r) => `<tr><td class="room-col">${r.roomNumber} <span class="muted" style="font-size:10px">${r.roomTypeCode}</span></td>${cal.dates.map((d) => {
+        const blk = r.blocks.find((b) => b.startDate <= d && d < b.endDate);
+        if (blk) return `<td class="cell-ooo" title="${blk.reason}">OOO</td>`;
+        const stay = r.stays.find((s) => s.checkInDate <= d && d < s.checkOutDate);
+        if (stay) return `<td class="cell-stay" title="${stay.confirmationNumber} — ${stay.guestName}">${stay.guestName.split(' ')[0].slice(0, 5)}</td>`;
+        return `<td class="cell-free">·</td>`;
+      }).join('')}</tr>`).join('');
       document.getElementById('cal-grid').innerHTML = `<table class="cal-table"><thead>${head}</thead><tbody>${availRows}${roomRows}</tbody></table>`;
     }
-
     async function loadReservations() {
       await loadRoomTypeDropdowns();
       const q = document.getElementById('res-q').value.trim();
       const status = document.getElementById('res-status').value;
-      const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) });
-      const { reservations } = await api(`/api/v1/reservations?${qs.toString()}`);
+      const { reservations } = await api(`/api/v1/reservations?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`);
       const cur = state.session.activeProperty.currencyCode;
       document.getElementById('res-table').innerHTML = reservations.length
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Dates</th><th>Room Type / #</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody>${reservations.map((r) => `<tr>
-            <td><strong>${r.confirmationNumber}</strong></td>
-            <td>${r.guestName}<br><span class="muted">${r.guestEmail ?? ''}</span></td>
-            <td>${r.checkInDate} → ${r.checkOutDate}</td>
-            <td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td>
+        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Dates</th><th>Room</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>${reservations.map((r) => `<tr>
+            <td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}<br><span class="muted">${r.guestEmail ?? ''}</span></td>
+            <td>${r.checkInDate} → ${r.checkOutDate}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td>
             <td>${fmtMoney(r.quotedTotalMinor, cur)}</td>
             <td><span class="pill ${r.status === 'confirmed' ? 'ok' : r.status === 'cancelled' || r.status === 'no_show' ? 'err' : 'warn'}">${r.status}</span></td>
-            <td>
-              <a href="/reservations/${r.id}/confirmation" target="_blank" style="font-size:12px;margin-right:6px">Print</a>
-              ${r.status === 'confirmed' ? `<button type="button" class="secondary" style="font-size:12px;padding:3px 7px" onclick="cancelRes('${r.id}')">Cancel</button>` : ''}
-            </td>
-          </tr>`).join('')}</tbody></table>`
+            <td><a href="/reservations/${r.id}/confirmation" target="_blank" style="font-size:12px;margin-right:6px">Print</a>${r.status === 'confirmed' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:3px 7px" onclick="cancelRes('${r.id}')">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table>`
         : '<p class="muted">No matching reservations found.</p>';
     }
-
-    async function cancelRes(id) {
-      const reason = prompt('Cancellation reason:');
-      if (!reason) return;
-      try {
-        await api(`/api/v1/reservations/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason, applyPolicyFee: false }) });
-        flash('Reservation cancelled and inventory released.');
-        await loadReservations();
-      } catch (e) { flash(e.message, 'err'); }
-    }
-
+    async function cancelRes(id) { const reason = prompt('Cancellation reason:'); if (!reason) return; try { await api(`/api/v1/reservations/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }); flash('Cancelled.'); await loadReservations(); } catch (e) { flash(e.message, 'err'); } }
     async function loadGuests() {
       const q = document.getElementById('guest-q').value.trim();
       const { guests } = await api(`/api/v1/guests${q ? `?q=${encodeURIComponent(q)}` : ''}`);
-      document.getElementById('guests-table').innerHTML = guests.length
-        ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Stays</th><th>Duplicates</th></tr></thead>
-          <tbody>${guests.map((g) => `<tr>
-            <td><strong>${g.firstName} ${g.lastName}</strong></td>
-            <td>${g.email ?? '-'}</td>
-            <td>${g.phone ?? '-'}</td>
-            <td>${g.stayCount}</td>
-            <td>${g.potentialDuplicates > 0 ? `<span class="pill warn">${g.potentialDuplicates} possible match</span>` : '<span class="pill ok">Unique</span>'}</td>
-          </tr>`).join('')}</tbody></table>`
-        : '<p class="muted">No guest profiles found.</p>';
+      document.getElementById('guests-table').innerHTML = guests.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Stays</th><th>Duplicates</th></tr></thead><tbody>${guests.map((g) => `<tr><td><strong>${g.firstName} ${g.lastName}</strong></td><td>${g.email ?? '-'}</td><td>${g.phone ?? '-'}</td><td>${g.stayCount}</td><td>${g.potentialDuplicates > 0 ? `<span class="pill warn">${g.potentialDuplicates} match</span>` : '<span class="pill ok">Unique</span>'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No guests found.</p>';
     }
-
     async function loadRooms() {
       const { rooms } = await api('/api/v1/rooms');
       const count = (fn) => rooms.filter(fn).length;
-      document.getElementById('rooms-summary').innerHTML = `
-        <div class="kpi"><div class="label">Total Active Rooms</div><div class="value">${rooms.length}</div></div>
-        <div class="kpi"><div class="label">Inspected</div><div class="value">${count((r) => r.cleanlinessStatus === 'inspected')}</div></div>
-        <div class="kpi"><div class="label">Clean (Needs Insp.)</div><div class="value">${count((r) => r.cleanlinessStatus === 'clean')}</div></div>
-        <div class="kpi"><div class="label">Dirty</div><div class="value">${count((r) => r.cleanlinessStatus === 'dirty')}</div></div>
-        <div class="kpi"><div class="label">Out of Order</div><div class="value">${count((r) => r.operationalStatus === 'out_of_order')}</div></div>
-      `;
-      document.getElementById('rooms-table').innerHTML = `
-        <table><thead><tr><th>Room</th><th>Floor</th><th>Occupancy</th><th>Cleanliness</th><th>Operational</th></tr></thead>
-        <tbody>${rooms.map((r) => `
-          <tr>
-            <td><strong>${r.roomNumber}</strong></td>
-            <td>${r.floor ?? '-'}</td>
-            <td><span class="pill ${r.occupancyStatus === 'vacant' ? 'ok' : 'warn'}">${r.occupancyStatus}</span></td>
-            <td><span class="pill ${r.cleanlinessStatus === 'inspected' ? 'ok' : r.cleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${r.cleanlinessStatus}</span></td>
-            <td><span class="pill ${r.operationalStatus === 'in_service' ? 'ok' : 'err'}">${r.operationalStatus}</span></td>
-          </tr>`).join('')}</tbody></table>`;
+      document.getElementById('rooms-summary').innerHTML = `<div class="kpi"><div class="label">Active Rooms</div><div class="value">${rooms.length}</div></div><div class="kpi"><div class="label">Inspected</div><div class="value">${count((r) => r.cleanlinessStatus === 'inspected')}</div></div><div class="kpi"><div class="label">Clean</div><div class="value">${count((r) => r.cleanlinessStatus === 'clean')}</div></div><div class="kpi"><div class="label">Dirty</div><div class="value">${count((r) => r.cleanlinessStatus === 'dirty')}</div></div><div class="kpi"><div class="label">OOO</div><div class="value">${count((r) => r.operationalStatus === 'out_of_order')}</div></div>`;
+      document.getElementById('rooms-table').innerHTML = `<table><thead><tr><th>Room</th><th>Floor</th><th>Occupancy</th><th>Cleanliness</th><th>Operational</th></tr></thead><tbody>${rooms.map((r) => `<tr><td><strong>${r.roomNumber}</strong></td><td>${r.floor ?? '-'}</td><td><span class="pill ${r.occupancyStatus === 'vacant' ? 'ok' : 'warn'}">${r.occupancyStatus}</span></td><td><span class="pill ${r.cleanlinessStatus === 'inspected' ? 'ok' : r.cleanlinessStatus === 'dirty' ? 'err' : 'warn'}">${r.cleanlinessStatus}</span></td><td><span class="pill ${r.operationalStatus === 'in_service' ? 'ok' : 'err'}">${r.operationalStatus}</span></td></tr>`).join('')}</tbody></table>`;
     }
-
     async function loadRates() {
       const { ratePlans } = await api('/api/v1/rate-plans');
       const cur = state.session.activeProperty.currencyCode;
-      document.getElementById('rates-table').innerHTML = `
-        <table><thead><tr><th>Code</th><th>Name</th><th>Fallback Rate</th><th>Date Overrides</th></tr></thead>
-        <tbody>${ratePlans.map((rp) => `
-          <tr>
-            <td><code>${rp.code}</code></td>
-            <td>${rp.name}</td>
-            <td>${fmtMoney(rp.fallbackRateMinor, cur)}</td>
-            <td>${rp.dateOverrides.length ? rp.dateOverrides.map((d) => `${d.startDate} → ${d.endDate}: <strong>${fmtMoney(d.nightlyRateMinor, cur)}</strong>`).join('<br>') : '<span class="muted">None</span>'}</td>
-          </tr>`).join('')}</tbody></table>`;
+      document.getElementById('rates-table').innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Fallback</th><th>Date Overrides</th></tr></thead><tbody>${ratePlans.map((rp) => `<tr><td><code>${rp.code}</code></td><td>${rp.name}</td><td>${fmtMoney(rp.fallbackRateMinor, cur)}</td><td>${rp.dateOverrides.length ? rp.dateOverrides.map((d) => `${d.startDate} → ${d.endDate}: <strong>${fmtMoney(d.nightlyRateMinor, cur)}</strong>`).join('<br>') : '<span class="muted">None</span>'}</td></tr>`).join('')}</tbody></table>`;
     }
-
     async function loadSetup() {
       const [{ property }, check] = await Promise.all([api('/api/v1/property'), api('/api/v1/property/setup-check')]);
-      document.getElementById('setup-content').innerHTML = `
-        <div class="grid" style="margin-bottom:14px">
-          <div class="kpi"><div class="label">Property</div><div class="value" style="font-size:17px">${property.name}</div></div>
-          <div class="kpi"><div class="label">Timezone</div><div class="value" style="font-size:17px">${property.timezone}</div></div>
-          <div class="kpi"><div class="label">Currency</div><div class="value" style="font-size:17px">${property.currencyCode}</div></div>
-          <div class="kpi"><div class="label">Deposit Policy</div><div class="value" style="font-size:17px">${property.depositPolicyBps / 100}%</div></div>
-        </div>
-        <p><strong>Live Bookings Gate (FR-010):</strong> <span class="pill ${check.readyForLiveBookings ? 'ok' : 'err'}">${check.readyForLiveBookings ? 'READY' : 'INCOMPLETE'}</span></p>
-        <table><thead><tr><th>Check</th><th>Status</th></tr></thead>
-        <tbody>${check.checks.map((c) => `<tr><td>${c.label}</td><td><span class="pill ${c.ok ? 'ok' : 'err'}">${c.ok ? 'PASS' : 'PENDING'}</span></td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('setup-content').innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="kpi"><div class="label">Property</div><div class="value" style="font-size:16px">${property.name}</div></div><div class="kpi"><div class="label">Timezone</div><div class="value" style="font-size:16px">${property.timezone}</div></div><div class="kpi"><div class="label">Currency</div><div class="value" style="font-size:16px">${property.currencyCode}</div></div><div class="kpi"><div class="label">Deposit Policy</div><div class="value" style="font-size:16px">${property.depositPolicyBps / 100}%</div></div></div><p><strong>Live Bookings Gate (FR-010):</strong> <span class="pill ${check.readyForLiveBookings ? 'ok' : 'err'}">${check.readyForLiveBookings ? 'READY' : 'INCOMPLETE'}</span></p><table><thead><tr><th>Check</th><th>Status</th></tr></thead><tbody>${check.checks.map((c) => `<tr><td>${c.label}</td><td><span class="pill ${c.ok ? 'ok' : 'err'}">${c.ok ? 'PASS' : 'PENDING'}</span></td></tr>`).join('')}</tbody></table>`;
     }
-
     async function loadStaff() {
-      const el = document.getElementById('staff-content');
       const { staff } = await api('/api/v1/staff');
-      el.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th>Delegated Grants</th><th>Status</th></tr></thead>
-        <tbody>${staff.map((m) => `<tr>
-          <td>${m.fullName}</td><td>${m.email}</td><td><code>${m.role}</code></td>
-          <td>${m.mfaEnabled ? '<span class="pill ok">Enabled</span>' : '<span class="pill warn">Off</span>'}</td>
-          <td>${m.delegatedGrants.length ? m.delegatedGrants.map((g) => `<code>${g}</code>`).join(', ') : '<span class="muted">None</span>'}</td>
-          <td><span class="pill ${m.membershipIsActive ? 'ok' : 'err'}">${m.membershipIsActive ? 'Active' : 'Inactive'}</span></td>
-        </tr>`).join('')}</tbody></table>`;
+      document.getElementById('staff-content').innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th>Delegated Grants</th><th>Status</th></tr></thead><tbody>${staff.map((m) => `<tr><td>${m.fullName}</td><td>${m.email}</td><td><code>${m.role}</code></td><td>${m.mfaEnabled ? '<span class="pill ok">On</span>' : '<span class="pill warn">Off</span>'}</td><td>${m.delegatedGrants.length ? m.delegatedGrants.map((g) => `<code>${g}</code>`).join(', ') : '<span class="muted">None</span>'}</td><td><span class="pill ${m.membershipIsActive ? 'ok' : 'err'}">${m.membershipIsActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}</tbody></table>`;
     }
-
     async function loadAudit() {
       const { events } = await api('/api/v1/audit-events');
-      document.getElementById('audit-content').innerHTML = `<table><thead><tr><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Reason</th><th>Correlation</th></tr></thead>
-        <tbody>${events.map((e) => `<tr>
-          <td>${e.createdAt.slice(0, 19).replace('T', ' ')}</td>
-          <td><code>${e.action}</code></td>
-          <td><span class="pill ${e.outcome === 'success' ? 'ok' : 'err'}">${e.outcome}</span></td>
-          <td>${e.reason ?? '-'}</td>
-          <td><code style="font-size:11px">${(e.correlationId || '').slice(0, 12)}</code></td>
-        </tr>`).join('')}</tbody></table>`;
+      document.getElementById('audit-content').innerHTML = `<table><thead><tr><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Reason</th><th>Correlation</th></tr></thead><tbody>${events.map((e) => `<tr><td>${e.createdAt.slice(0, 19).replace('T', ' ')}</td><td><code>${e.action}</code></td><td><span class="pill ${e.outcome === 'success' ? 'ok' : 'err'}">${e.outcome}</span></td><td>${e.reason ?? '-'}</td><td><code style="font-size:11px">${(e.correlationId || '').slice(0, 12)}</code></td></tr>`).join('')}</tbody></table>`;
     }
 
+    /* ---------------- Event Bindings ---------------- */
     document.getElementById('login-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       try {
@@ -863,11 +1309,9 @@
         state.session = session;
         renderHeader();
         connectLiveEvents();
-        flash(`Signed in to ${session.activeProperty.name} as ${session.role}.`);
-        loadTab(session.role === 'housekeeping' ? 'housekeeping' : 'frontdesk');
-      } catch (e) {
-        flash(e.message, 'err');
-      }
+        flash(`Welcome to ${session.activeProperty.name}!`);
+        openTab('home');
+      } catch (e) { flash(e.message, 'err'); }
     });
 
     document.getElementById('btn-sign-out').addEventListener('click', async () => {
@@ -887,44 +1331,17 @@
         state.session = session;
         renderHeader();
         connectLiveEvents();
-        flash(`Switched active property to ${session.activeProperty.name}.`);
-        const active = document.querySelector('.tab.active')?.dataset.tab || 'availability';
-        if (active !== 'availability') await loadTab(active);
-      } catch (e) {
-        flash(e.message, 'err');
-      }
+        flash(`Switched to ${session.activeProperty.name}.`);
+        openTab('home');
+      } catch (e) { flash(e.message, 'err'); }
     });
 
-    document.querySelectorAll('.tab').forEach((btn) => {
-      btn.addEventListener('click', () => loadTab(btn.dataset.tab));
-    });
-
-    document.getElementById('avail-form').addEventListener('submit', async (ev) => {
+    document.getElementById('global-search-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const params = new URLSearchParams({
-        checkIn: document.getElementById('av-in').value,
-        checkOut: document.getElementById('av-out').value,
-        adults: document.getElementById('av-adults').value,
-        children: document.getElementById('av-children').value,
-      });
-      try {
-        const data = await api(`/api/v1/availability?${params.toString()}`);
-        const cur = data.currencyCode;
-        document.getElementById('avail-results').innerHTML = data.results.length
-          ? `<table><thead><tr><th>Room Type</th><th>Available</th><th>Nightly Breakdown</th><th>Subtotal</th><th>Taxes</th><th>Est. Total (Provisional)</th><th>Deposit</th></tr></thead>
-            <tbody>${data.results.map((r) => `<tr>
-              <td><strong>${r.name}</strong><br><span class="muted">Max ${r.maxOccupancy} guests</span></td>
-              <td><span class="pill ${r.availableCount > 0 ? 'ok' : 'err'}">${r.availableCount} left</span></td>
-              <td>${r.quote.nights.map((n) => `${n.stayDate}: ${fmtMoney(n.rateMinor, cur)} ${n.source === 'override' ? '(peak)' : ''}`).join('<br>')}</td>
-              <td>${fmtMoney(r.quote.subtotalMinor, cur)}</td>
-              <td>${fmtMoney(r.quote.taxTotalMinor, cur)}</td>
-              <td><strong>${fmtMoney(r.quote.estimatedTotalMinor, cur)}</strong></td>
-              <td>${fmtMoney(r.quote.depositRequiredMinor, cur)}</td>
-            </tr>`).join('')}</tbody></table>`
-          : '<p class="muted">No room types match that guest count.</p>';
-      } catch (e) {
-        flash(e.message, 'err');
-      }
+      const q = document.getElementById('global-search-input').value.trim();
+      if (!q) return;
+      document.getElementById('res-q').value = q;
+      await openTab('reservations');
     });
 
     document.getElementById('res-create-form').addEventListener('submit', async (ev) => {
@@ -947,10 +1364,26 @@
             sendEmailConfirmation: true,
           }),
         });
-        const dupNote = res.duplicateWarnings?.length ? ` (${res.duplicateWarnings.length} duplicate guest warning)` : '';
-        flash(`Booked ${res.reservation.confirmationNumber}${dupNote}.`);
+        flash(`Booked ${res.reservation.confirmationNumber}!`);
         ev.target.reset();
         await loadReservations();
+      } catch (e) { flash(e.message, 'err'); }
+    });
+
+    document.getElementById('avail-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const params = new URLSearchParams({
+        checkIn: document.getElementById('av-in').value,
+        checkOut: document.getElementById('av-out').value,
+        adults: document.getElementById('av-adults').value,
+        children: document.getElementById('av-children').value,
+      });
+      try {
+        const data = await api(`/api/v1/availability?${params}`);
+        const cur = data.currencyCode;
+        document.getElementById('avail-results').innerHTML = data.results.length
+          ? `<table><thead><tr><th>Room Type</th><th>Available</th><th>Nightly</th><th>Subtotal</th><th>Taxes</th><th>Est. Total</th><th>Deposit</th></tr></thead><tbody>${data.results.map((r) => `<tr><td><strong>${r.name}</strong><br><span class="muted">Max ${r.maxOccupancy}</span></td><td><span class="pill ${r.availableCount > 0 ? 'ok' : 'err'}">${r.availableCount} left</span></td><td>${r.quote.nights.map((n) => `${n.stayDate}: ${fmtMoney(n.rateMinor, cur)}`).join('<br>')}</td><td>${fmtMoney(r.quote.subtotalMinor, cur)}</td><td>${fmtMoney(r.quote.taxTotalMinor, cur)}</td><td><strong>${fmtMoney(r.quote.estimatedTotalMinor, cur)}</strong></td><td>${fmtMoney(r.quote.depositRequiredMinor, cur)}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="muted">No matching room types.</p>';
       } catch (e) { flash(e.message, 'err'); }
     });
 
@@ -958,8 +1391,13 @@
     document.getElementById('guest-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); loadGuests(); });
     document.getElementById('cal-type-filter').addEventListener('change', () => loadCalendar());
 
-    // Resume existing session if cookie is valid
-    api('/api/v1/auth/me').then(({ session }) => { state.session = session; renderHeader(); connectLiveEvents(); loadTab(session.role === 'housekeeping' ? 'housekeeping' : 'frontdesk'); }).catch(() => renderHeader());
+    // Restore session on load
+    api('/api/v1/auth/me').then(({ session }) => {
+      state.session = session;
+      renderHeader();
+      connectLiveEvents();
+      openTab('home');
+    }).catch(() => renderHeader());
   </script>
 </body>
 </html>
