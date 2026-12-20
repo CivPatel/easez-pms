@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Next.js / Build artifacts
+.next/
+dist/
+out/
+coverage/
+
+# Environment & secrets (NFR-011: never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Local database volumes & dumps
+*.sql.gz
+*.dump
+pgdata/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.log

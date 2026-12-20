@@ -1,0 +1,18 @@
+{
+  "name": "easez-pms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EASEZ TECH — Cloud-based Hotel Property Management System (PMS-SRS-001)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:core": "node --experimental-strip-types --test tests/core.test.ts",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d postgres",
+    "db:logs": "docker compose logs -f postgres"
+  }
+}
