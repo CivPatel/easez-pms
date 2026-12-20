@@ -544,6 +544,12 @@ export function createApp(store: MemoryStore, options?: { publicDir?: string }):
                   lastName: requireString(guestObj, 'lastName'),
                   email: typeof guestObj.email === 'string' ? guestObj.email : null,
                   phone: typeof guestObj.phone === 'string' ? guestObj.phone : null,
+                  addressLine1: typeof guestObj.addressLine1 === 'string' ? guestObj.addressLine1 : null,
+                  city: typeof guestObj.city === 'string' ? guestObj.city : null,
+                  stateRegion: typeof guestObj.stateRegion === 'string' ? guestObj.stateRegion : null,
+                  postalCode: typeof guestObj.postalCode === 'string' ? guestObj.postalCode : null,
+                  countryCode: typeof guestObj.countryCode === 'string' ? guestObj.countryCode : null,
+                  notes: typeof guestObj.notes === 'string' ? guestObj.notes : null,
                 },
               }
             : {}),

@@ -421,6 +421,62 @@
       background: #fff; border-radius: 18px; padding: 34px 32px;
       width: 100%; max-width: 460px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
     }
+
+    /* ---------------- Clean Report / List Pages (Arrivals, In-House, Checked Out) ---------------- */
+    .list-hero { text-align: center; margin: 4px 0 16px; }
+    .list-hero h1 { margin: 0 0 10px; font-size: 32px; font-weight: 300; letter-spacing: -0.4px; color: #1e293b; }
+    .list-date-bar { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; }
+    .list-meta-strip {
+      background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 10px 16px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 13px; color: #334155;
+    }
+    .list-search-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: #475569;
+    }
+    .list-search-row input { width: 240px; padding: 6px 10px; font-size: 13px; }
+    .pms-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    .pms-table thead th {
+      background: #fff; color: #64748b; font-size: 11.5px; font-weight: 600;
+      text-transform: none; letter-spacing: 0; border-bottom: 2px dotted #cbd5e1;
+      padding: 10px 10px; white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    .pms-table thead th:hover { color: var(--blue); }
+    .pms-table tbody tr:nth-child(even) { background: #f8fafc; }
+    .pms-table tbody tr:hover { background: #eef4ff; }
+    .pms-table tbody td { padding: 10px 10px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+    .btn-checkin {
+      background: linear-gradient(180deg, #1d7df2, #0f62d6); color: #fff; border: none;
+      border-radius: 5px; padding: 6px 11px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; line-height: 1.15;
+    }
+    .btn-checkin:hover { filter: brightness(1.08); }
+    .guest-link { color: #0f62d6; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .guest-link:hover { text-decoration: underline; }
+    .cond-ready { color: #0f7648; font-weight: 600; }
+    .cond-dirty { color: #b91c1c; font-weight: 600; }
+    .cond-clean { color: #b45309; font-weight: 600; }
+    .cond-ooo { color: #991b1b; font-weight: 700; }
+
+    /* ---------------- Structured Step 2 Guest Information Form ---------------- */
+    .guest-form-grid {
+      display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.85fr); gap: 28px; align-items: start;
+    }
+    .gf-row {
+      display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px;
+      align-items: center; margin-bottom: 9px;
+    }
+    .gf-row label { text-align: right; font-size: 13px; color: #475569; font-weight: 500; }
+    .gf-row label .req { color: #dc2626; font-weight: 800; margin-right: 3px; }
+    .gf-row input, .gf-row select { width: 100%; padding: 7px 9px; font-size: 13px; border-radius: 5px; }
+    .gf-checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .gf-checks label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer; }
+    @media (max-width: 900px) {
+      .guest-form-grid { grid-template-columns: 1fr; }
+      .gf-row { grid-template-columns: 1fr; }
+      .gf-row label { text-align: left; }
+    }
     .demo-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .demo-chips button {
       font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
@@ -516,6 +572,7 @@
           <button class="nav-btn" data-nav="arrivals" onclick="navigate('arrivals')">Arrivals</button>
           <button class="nav-btn" data-nav="inhouse" onclick="navigate('inhouse')">In-House</button>
           <button class="nav-btn" data-nav="departures" onclick="navigate('departures')">Departures</button>
+          <button class="nav-btn" data-nav="checkedout" onclick="navigate('checkedout')">Checked Out</button>
           <button class="nav-btn" data-nav="create-reservation" onclick="openBookingWizard('direct')">New Booking</button>
           <button class="nav-btn" data-nav="reservations" onclick="navigate('reservations')">Find</button>
           <button class="nav-btn" data-nav="calendar" onclick="navigate('calendar')">Calendar</button>
@@ -742,22 +799,40 @@
               </div>
             </div>
 
-            <!-- Step 2: Guest Information -->
+            <!-- Step 2: Full Structured Guest Information (front-desk style) -->
             <div class="card hidden" id="wiz-panel-2">
-              <h2>Step 2 — Guest Information</h2>
-              <div class="row" style="margin-bottom:12px">
-                <div class="field" style="flex:1"><label for="wiz-fn">First name *</label><input id="wiz-fn" required placeholder="Elena" /></div>
-                <div class="field" style="flex:1"><label for="wiz-ln">Last name *</label><input id="wiz-ln" required placeholder="Rostova" /></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px">
+                <h2 style="margin:0;font-size:22px;font-weight:400">Guest Information</h2>
+                <span class="muted"><span style="color:#dc2626;font-weight:800">*</span> Required Field</span>
               </div>
-              <div class="row" style="margin-bottom:12px">
-                <div class="field" style="flex:1"><label for="wiz-email">Email</label><input id="wiz-email" type="email" placeholder="guest@example.com" /></div>
-                <div class="field" style="flex:1"><label for="wiz-phone">Phone</label><input id="wiz-phone" type="tel" placeholder="+1-312-555-0100" /></div>
+              <div class="guest-form-grid">
+                <div>
+                  <div class="gf-row"><label for="wiz-ln"><span class="req">*</span>Last Name:</label><input id="wiz-ln" required placeholder="Rostova" /></div>
+                  <div class="gf-row"><label for="wiz-fn"><span class="req">*</span>First Name:</label><input id="wiz-fn" required placeholder="Elena" /></div>
+                  <div class="gf-row"><label for="wiz-addr1">Address 1:</label><input id="wiz-addr1" placeholder="420 Lakeshore Drive" /></div>
+                  <div class="gf-row"><label for="wiz-addr2">Address 2:</label><input id="wiz-addr2" placeholder="Apt / Suite (optional)" /></div>
+                  <div class="gf-row"><label for="wiz-country">Country:</label><select id="wiz-country"><option value="US">United States</option><option value="CA">Canada</option><option value="GB">United Kingdom</option><option value="IN">India</option><option value="MX">Mexico</option><option value="OTHER">Other</option></select></div>
+                  <div class="gf-row"><label for="wiz-zip">Postal Code:</label><input id="wiz-zip" placeholder="60611" /></div>
+                  <div class="gf-row"><label for="wiz-city">City:</label><input id="wiz-city" placeholder="Chicago" /></div>
+                  <div class="gf-row"><label for="wiz-state">State:</label><input id="wiz-state" placeholder="IL" /></div>
+                  <div class="gf-row"><label for="wiz-lang">Language:</label><select id="wiz-lang"><option value="English">English</option><option value="Spanish">Spanish</option><option value="Hindi">Hindi</option><option value="French">French</option></select></div>
+                  <div class="gf-row"><label for="wiz-phone">Phone:</label><input id="wiz-phone" type="tel" placeholder="+1-312-555-0100" /></div>
+                  <div class="gf-row"><label for="wiz-email">E-mail:</label><input id="wiz-email" type="email" placeholder="guest@example.com" /></div>
+                  <div class="gf-row"><label for="wiz-guestid">Guest ID / License:</label><input id="wiz-guestid" placeholder="Optional ID reference" /></div>
+                  <div class="gf-row"><label for="wiz-vehicle">Vehicle / Plate:</label><div style="display:flex;align-items:center;gap:14px"><input id="wiz-vehicle" placeholder="Optional plate #" style="flex:1" /><label style="text-align:left;display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer"><input id="wiz-vip" type="checkbox" style="width:auto" /> VIP</label></div></div>
+                  <div class="gf-row"><label>Tax Exempt:</label><label style="text-align:left;display:flex;align-items:center;gap:6px;cursor:pointer"><input id="wiz-tax-exempt" type="checkbox" style="width:auto" /> Exempt guest from applicable taxes</label></div>
+                </div>
+                <div>
+                  <h3 style="margin:0 0 10px;color:#0f62d6;font-size:15px">Notes and Special Requests</h3>
+                  <div class="gf-checks">
+                    <label><input id="wiz-req-crib" type="checkbox" style="width:auto" /> Crib</label>
+                    <label><input id="wiz-req-rollaway" type="checkbox" style="width:auto" /> Rollaway</label>
+                    <label><input id="wiz-req-suppress" type="checkbox" style="width:auto" /> Suppress Rate on Confirmation</label>
+                  </div>
+                  <textarea id="wiz-notes" rows="5" style="width:100%" placeholder="High floor, late arrival, quiet room, extra pillows…"></textarea>
+                </div>
               </div>
-              <div class="field" style="margin-bottom:16px">
-                <label for="wiz-notes">Special requests / arrival notes</label>
-                <textarea id="wiz-notes" rows="2" placeholder="High floor, late arrival, extra pillows…"></textarea>
-              </div>
-              <div style="display:flex;justify-content:space-between;margin-top:18px">
+              <div style="display:flex;justify-content:space-between;margin-top:20px">
                 <button type="button" class="btn secondary" onclick="goWizardStep(1)">← Back to Rooms</button>
                 <button type="button" class="btn lg" onclick="goWizardStep(3)">Continue to Payment →</button>
               </div>
@@ -835,27 +910,80 @@
 
       <!-- ================= DEDICATED SINGLE-PURPOSE INNER PAGES ================= -->
       <section id="page-arrivals" class="hidden">
-        <div class="page-header">
-          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="arr-title">Arrivals</h1></div>
-          <button type="button" class="btn secondary" onclick="loadArrivals()">Refresh</button>
+        <div class="card" style="padding:26px 28px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><span class="muted" id="arr-prop-label"></span></div>
+          <div class="list-hero">
+            <h1 id="arr-title">Arrivals</h1>
+            <div class="list-date-bar">
+              <span>Arrival Date:</span>
+              <input id="arr-date-input" type="date" style="padding:5px 8px;font-size:13px" />
+              <button type="button" class="btn-checkin" onclick="applyPageDate('arr-date-input')">UPDATE</button>
+            </div>
+          </div>
+          <div class="list-meta-strip">
+            <div id="arr-counts">Guest Count: <strong>0</strong> &nbsp;&nbsp; Room Count: <strong>0</strong></div>
+            <span class="muted">Click any column header to sort · Click <strong>Assign</strong> to pick a room</span>
+          </div>
+          <div class="list-search-row">
+            <label for="arr-quick-search">Quick Search:</label>
+            <input id="arr-quick-search" type="search" placeholder="Search name, city, conf #" oninput="filterListTable('arr')" />
+          </div>
+          <div id="fd-arrivals" class="table-wrap"></div>
         </div>
-        <div class="card"><div id="fd-arrivals" class="table-wrap"></div></div>
       </section>
 
       <section id="page-inhouse" class="hidden">
-        <div class="page-header">
-          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="inh-title">In-House Guests</h1></div>
-          <button type="button" class="btn secondary" onclick="loadInHouse()">Refresh</button>
+        <div class="card" style="padding:26px 28px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><span class="muted" id="inh-prop-label"></span></div>
+          <div class="list-hero">
+            <h1 id="inh-title">In House</h1>
+          </div>
+          <div class="list-meta-strip">
+            <div id="inh-counts">Guest Count: <strong>0</strong> &nbsp;&nbsp; Room Count: <strong>0</strong></div>
+            <span class="muted">Click a <strong>Balance</strong> or <strong>Guest Name</strong> to open the Folio</span>
+          </div>
+          <div class="list-search-row">
+            <label for="inh-quick-search">Quick Search:</label>
+            <input id="inh-quick-search" type="search" placeholder="Search guest, room #, city" oninput="filterListTable('inh')" />
+          </div>
+          <div id="fd-inhouse" class="table-wrap"></div>
         </div>
-        <div class="card"><div id="fd-inhouse" class="table-wrap"></div></div>
       </section>
 
       <section id="page-departures" class="hidden">
-        <div class="page-header">
-          <div class="page-title-group"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><h1 id="dep-title">Departures</h1></div>
-          <button type="button" class="btn secondary" onclick="loadDepartures()">Refresh</button>
+        <div class="card" style="padding:26px 28px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><span class="muted" id="dep-prop-label"></span></div>
+          <div class="list-hero">
+            <h1 id="dep-title">Departures</h1>
+          </div>
+          <div class="list-meta-strip">
+            <div id="dep-counts">Guest Count: <strong>0</strong> &nbsp;&nbsp; Room Count: <strong>0</strong></div>
+            <button type="button" class="btn secondary" style="padding:4px 10px;font-size:12px" onclick="navigate('checkedout')">View Checked Out List →</button>
+          </div>
+          <div class="list-search-row">
+            <label for="dep-quick-search">Quick Search:</label>
+            <input id="dep-quick-search" type="search" placeholder="Search guest, room #, conf #" oninput="filterListTable('dep')" />
+          </div>
+          <div id="fd-departures" class="table-wrap"></div>
         </div>
-        <div class="card"><div id="fd-departures" class="table-wrap"></div></div>
+      </section>
+
+      <section id="page-checkedout" class="hidden">
+        <div class="card" style="padding:26px 28px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><button type="button" class="back-btn" onclick="navigate('home')">← Home</button><span class="muted" id="co-prop-label"></span></div>
+          <div class="list-hero">
+            <h1 id="co-title">Today's Checked Out Guests List</h1>
+          </div>
+          <div class="list-meta-strip">
+            <div id="co-counts">Guest Count: <strong>0</strong> &nbsp;&nbsp; Room Count: <strong>0</strong></div>
+            <span class="muted">Completed departures for selected date</span>
+          </div>
+          <div class="list-search-row">
+            <label for="co-quick-search">Quick Search:</label>
+            <input id="co-quick-search" type="search" placeholder="Search guest, room #, conf #" oninput="filterListTable('co')" />
+          </div>
+          <div id="fd-checkedout" class="table-wrap"></div>
+        </div>
       </section>
 
       <section id="page-exceptions" class="hidden">
@@ -1131,6 +1259,7 @@
         if (page === 'arrivals') await loadArrivals();
         if (page === 'inhouse') await loadInHouse();
         if (page === 'departures') await loadDepartures();
+        if (page === 'checkedout') await loadCheckedOut();
         if (page === 'exceptions') await loadExceptions();
         if (page === 'housekeeping') await loadHousekeeping();
         if (page === 'maintenance') await loadMaintenance();
@@ -1407,6 +1536,18 @@
               lastName: document.getElementById('wiz-ln').value.trim(),
               email: document.getElementById('wiz-email').value.trim() || null,
               phone: document.getElementById('wiz-phone').value.trim() || null,
+              addressLine1: document.getElementById('wiz-addr1').value.trim() || null,
+              city: document.getElementById('wiz-city').value.trim() || null,
+              stateRegion: document.getElementById('wiz-state').value.trim() || null,
+              postalCode: document.getElementById('wiz-zip').value.trim() || null,
+              countryCode: document.getElementById('wiz-country').value || 'US',
+              notes: [
+                document.getElementById('wiz-vip').checked ? 'VIP' : '',
+                document.getElementById('wiz-tax-exempt').checked ? 'Tax Exempt' : '',
+                document.getElementById('wiz-vehicle').value.trim() ? `Vehicle: ${document.getElementById('wiz-vehicle').value.trim()}` : '',
+                document.getElementById('wiz-guestid').value.trim() ? `ID: ${document.getElementById('wiz-guestid').value.trim()}` : '',
+                document.getElementById('wiz-lang').value ? `Lang: ${document.getElementById('wiz-lang').value}` : '',
+              ].filter(Boolean).join(' · ') || null,
             },
             roomTypeId: picked.roomTypeId,
             checkInDate: wiz.checkIn,
@@ -1414,7 +1555,12 @@
             adults: Number(document.getElementById('wiz-adults').value),
             children: Number(document.getElementById('wiz-children').value),
             bookingSource: document.getElementById('wiz-source').value,
-            specialRequests: document.getElementById('wiz-notes').value.trim() || undefined,
+            specialRequests: [
+              document.getElementById('wiz-req-crib').checked ? 'Crib' : '',
+              document.getElementById('wiz-req-rollaway').checked ? 'Rollaway' : '',
+              document.getElementById('wiz-req-suppress').checked ? 'Suppress Rate' : '',
+              document.getElementById('wiz-notes').value.trim(),
+            ].filter(Boolean).join(' · ') || undefined,
             sendEmailConfirmation: true,
             ...(wiz.overrideRateMinor !== null ? { rateOverride: { nightlyRateMinor: wiz.overrideRateMinor, reason: wiz.overrideReason } } : {}),
           }),
@@ -1554,36 +1700,189 @@
       };
     }
 
-    /* ---------------- SINGLE-PURPOSE INNER PAGES (1 info per page) ---------------- */
-    function queueRowHtml(r, actionHtml) {
-      return `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestName}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td><td>${r.checkInDate} → ${r.checkOutDate} (${diffNights(r.checkInDate, r.checkOutDate)}n)</td><td><span class="pill ${r.status === 'checked_in' ? 'ok' : r.status === 'confirmed' ? 'warn' : 'err'}">${r.status}</span></td><td>${actionHtml}</td></tr>`;
+    /* ---------------- SINGLE-PURPOSE FRONT DESK LIST PAGES (modernized table UI) ---------------- */
+    const listCache = { arr: [], inh: [], dep: [], co: [], sortKey: {}, sortDir: {} };
+
+    function fmtLongDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
+        month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+      });
+    }
+    function fmtShortUs(iso) {
+      const [y, m, d] = iso.split('-');
+      return `${Number(m)}/${Number(d)}/${y}`;
+    }
+    function condClass(c) {
+      if (c === 'Ready') return 'cond-ready';
+      if (c === 'Dirty') return 'cond-dirty';
+      if (c === 'OOO') return 'cond-ooo';
+      return 'cond-clean';
+    }
+    function applyPageDate(inputId) {
+      const val = document.getElementById(inputId).value;
+      if (!val) return;
+      state.viewDate = val;
+      updateViewDateBanner();
+      navigate(state.currentPage);
+    }
+    function countGuests(rows) {
+      return rows.reduce((acc, r) => acc + Number(r.adults || 0) + Number(r.children || 0), 0);
+    }
+    function sortList(bucket, key) {
+      const dir = listCache.sortKey[bucket] === key && listCache.sortDir[bucket] === 1 ? -1 : 1;
+      listCache.sortKey[bucket] = key;
+      listCache.sortDir[bucket] = dir;
+      listCache[bucket].sort((a, b) => {
+        const av = String(a[key] ?? '');
+        const bv = String(b[key] ?? '');
+        return av.localeCompare(bv, undefined, { numeric: true }) * dir;
+      });
+      renderBucket(bucket);
+    }
+    function filterListTable(bucket) {
+      renderBucket(bucket);
+    }
+    async function openFolioFor(resId) {
+      await navigate('billing');
+      const sel = document.getElementById('folio-res-select');
+      if (sel) { sel.value = resId; await loadSelectedFolio(); }
+    }
+    async function quickAssignRoom(resId, roomTypeId) {
+      try {
+        const { rooms } = await api('/api/v1/rooms');
+        const compatible = rooms.filter((r) => r.roomTypeId === roomTypeId && r.occupancyStatus === 'vacant' && r.operationalStatus === 'in_service');
+        const choices = compatible.map((r) => `${r.roomNumber} (${r.cleanlinessStatus})`).join(', ');
+        const pickedNum = prompt(`Assign room # (${choices}):`);
+        if (!pickedNum) return;
+        const target = compatible.find((r) => r.roomNumber === pickedNum.trim());
+        if (!target) return flash(`Room "${pickedNum}" is not available for assignment.`, 'err');
+        await api(`/api/v1/front-desk/reservations/${resId}/assign-room`, {
+          method: 'POST', body: JSON.stringify({ roomId: target.id }),
+        });
+        flash(`Assigned Room #${target.roomNumber}.`);
+        await navigate(state.currentPage);
+      } catch (e) { flash(e.message, 'err'); }
+    }
+
+    function renderBucket(bucket) {
+      const qInput = document.getElementById(`${bucket}-quick-search`);
+      const term = (qInput?.value || '').trim().toLowerCase();
+      const rows = (listCache[bucket] || []).filter((r) => {
+        if (!term) return true;
+        return [r.guestDisplay, r.guestName, r.guestCity, r.guestPostalCode, r.assignedRoomNumber, r.confirmationNumber, r.ratePlanCode]
+          .join(' ').toLowerCase().includes(term);
+      });
+      const countsEl = document.getElementById(`${bucket}-counts`);
+      if (countsEl) countsEl.innerHTML = `Guest Count: <strong>${countGuests(rows)}</strong> &nbsp;&nbsp; Room Count: <strong>${rows.length}</strong>`;
+
+      const vd = activeViewDate();
+      const isToday = vd === state.session.activeProperty.currentBusinessDate;
+      const th = (label, key) => `<th onclick="sortList('${bucket}','${key}')">${label} <span style="opacity:.45">↕</span></th>`;
+
+      if (bucket === 'arr') {
+        const el = document.getElementById('fd-arrivals');
+        if (!rows.length) { el.innerHTML = `<p class="muted">No arrivals found for ${fmtLongDate(vd)}.</p>`; return; }
+        el.innerHTML = `<table class="pms-table"><thead><tr><th></th>${th('Guest Name','guestDisplay')}${th('City','guestCity')}${th('Postal Code','guestPostalCode')}${th('Guarantee','paymentType')}${th('# Nights','nightsCount')}${th('Room #','assignedRoomNumber')}${th('Type','roomTypeCode')}${th('Condition','roomCondition')}${th('Rate Plan','ratePlanCode')}${th('Conf. #','confirmationNumber')}</tr></thead><tbody>${rows.map((r) => `<tr>
+          <td>${isToday ? `<button type="button" class="btn-checkin" onclick="fdCheckIn('${r.id}')">CHECK<br>IN</button>` : `<span class="muted">Pending</span>`}</td>
+          <td><a class="guest-link" onclick="openFolioFor('${r.id}')">${r.guestDisplay}</a></td>
+          <td>${r.guestCity || '-'}</td>
+          <td>${r.guestPostalCode || '-'}</td>
+          <td>${r.paymentType}</td>
+          <td>${r.nightsCount}</td>
+          <td>${r.assignedRoomNumber ? `<a class="guest-link" onclick="quickAssignRoom('${r.id}','${r.roomTypeId}')">${r.assignedRoomNumber}</a>` : `<a class="guest-link" onclick="quickAssignRoom('${r.id}','${r.roomTypeId}')">Assign</a>`}</td>
+          <td>${r.roomTypeCode}</td>
+          <td class="${condClass(r.roomCondition)}">${r.roomCondition}</td>
+          <td>${r.ratePlanCode}</td>
+          <td>${r.confirmationNumber}</td>
+        </tr>`).join('')}</tbody></table>`;
+      } else if (bucket === 'inh') {
+        const el = document.getElementById('fd-inhouse');
+        if (!rows.length) { el.innerHTML = `<p class="muted">No in-house guests for ${fmtLongDate(vd)}.</p>`; return; }
+        const cur = state.session.activeProperty.currencyCode;
+        el.innerHTML = `<table class="pms-table"><thead><tr>${th('Guest Name','guestDisplay')}${th('City','guestCity')}${th('Postal Code','guestPostalCode')}${th('Room #','assignedRoomNumber')}${th('Type','roomTypeCode')}${th('Condition','roomCondition')}${th('Rate Plan','ratePlanCode')}${th('Arrival','checkInDate')}${th('Departure','checkOutDate')}${th('Payment Type','paymentType')}${th('Balance','folioBalanceMinor')}<th>Action</th></tr></thead><tbody>${rows.map((r) => `<tr>
+          <td><a class="guest-link" onclick="openFolioFor('${r.id}')">${r.guestDisplay}</a></td>
+          <td>${r.guestCity || '-'}</td>
+          <td>${r.guestPostalCode || '-'}</td>
+          <td>${r.assignedRoomNumber || '-'}</td>
+          <td>${r.roomTypeCode}</td>
+          <td class="${condClass(r.roomCondition)}">${r.roomCondition}</td>
+          <td>${r.ratePlanCode}</td>
+          <td>${fmtShortUs(r.checkInDate)}</td>
+          <td>${fmtShortUs(r.checkOutDate)}</td>
+          <td>${r.paymentType}</td>
+          <td><a class="guest-link" onclick="openFolioFor('${r.id}')">${fmtMoney(r.folioBalanceMinor, cur).replace(` ${cur}`, '')}</a></td>
+          <td style="white-space:nowrap">${r.status === 'checked_in' ? `<button type="button" class="btn secondary" style="font-size:11px;padding:4px 7px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" class="btn-checkin" onclick="fdCheckOut('${r.id}')">CHECK OUT</button>` : `<span class="muted">Confirmed</span>`}</td>
+        </tr>`).join('')}</tbody></table>`;
+      } else if (bucket === 'dep') {
+        const el = document.getElementById('fd-departures');
+        if (!rows.length) { el.innerHTML = `<p class="muted">No departures due on ${fmtLongDate(vd)}.</p>`; return; }
+        el.innerHTML = `<table class="pms-table"><thead><tr><th></th>${th('Guest Name','guestDisplay')}${th('City','guestCity')}${th('Postal Code','guestPostalCode')}${th('Room #','assignedRoomNumber')}${th('Type','roomTypeCode')}${th('Rate Plan','ratePlanCode')}${th('Payment Type','paymentType')}${th('Conf. #','confirmationNumber')}</tr></thead><tbody>${rows.map((r) => `<tr>
+          <td>${r.status === 'checked_in' ? `<button type="button" class="btn-checkin" onclick="fdCheckOut('${r.id}')">CHECK OUT</button>` : `<span class="muted">${r.status}</span>`}</td>
+          <td><a class="guest-link" onclick="openFolioFor('${r.id}')">${r.guestDisplay}</a></td>
+          <td>${r.guestCity || '-'}</td>
+          <td>${r.guestPostalCode || '-'}</td>
+          <td>${r.assignedRoomNumber || '-'}</td>
+          <td>${r.roomTypeCode}</td>
+          <td>${r.ratePlanCode}</td>
+          <td>${r.paymentType}</td>
+          <td>${r.confirmationNumber}</td>
+        </tr>`).join('')}</tbody></table>`;
+      } else if (bucket === 'co') {
+        const el = document.getElementById('fd-checkedout');
+        if (!rows.length) { el.innerHTML = `<p class="muted">No checked-out guests for ${fmtLongDate(vd)}.</p>`; return; }
+        el.innerHTML = `<table class="pms-table"><thead><tr>${th('Guest Name','guestDisplay')}${th('City','guestCity')}${th('Postal Code','guestPostalCode')}${th('Room #','assignedRoomNumber')}${th('Type','roomTypeCode')}${th('Rate Plan','ratePlanCode')}${th('Conf. #','confirmationNumber')}<th>Actions</th></tr></thead><tbody>${rows.map((r) => `<tr>
+          <td><a class="guest-link" onclick="openFolioFor('${r.id}')">${r.guestDisplay}</a></td>
+          <td>${r.guestCity || '-'}</td>
+          <td>${r.guestPostalCode || '-'}</td>
+          <td>${r.assignedRoomNumber || '-'}</td>
+          <td>${r.roomTypeCode}</td>
+          <td>${r.ratePlanCode}</td>
+          <td>${r.confirmationNumber}</td>
+          <td><a class="guest-link" href="/reservations/${r.id}/confirmation" target="_blank" style="font-size:12px">Print</a></td>
+        </tr>`).join('')}</tbody></table>`;
+      }
     }
 
     async function loadArrivals() {
       const vd = activeViewDate();
       const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
-      document.getElementById('arr-title').textContent = `Arrivals — ${vd} (${q.arrivals.length})`;
-      document.getElementById('fd-arrivals').innerHTML = q.arrivals.length
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.arrivals.map((r) => queueRowHtml(r, q.isToday ? `<button type="button" class="btn" style="font-size:12px;padding:5px 10px" onclick="fdCheckIn('${r.id}')">Check In</button>` : `<span class="muted">Future/Past view</span>`)).join('')}</tbody></table>`
-        : `<p class="muted">No arrivals scheduled for ${vd}.</p>`;
+      document.getElementById('arr-title').textContent = `Arrivals: ${fmtLongDate(vd)}`;
+      document.getElementById('arr-date-input').value = vd;
+      document.getElementById('arr-prop-label').textContent = state.session.activeProperty.name;
+      listCache.arr = q.arrivals;
+      renderBucket('arr');
     }
 
     async function loadInHouse() {
       const vd = activeViewDate();
       const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
-      document.getElementById('inh-title').textContent = `In-House Guests — ${vd} (${q.inHouse.length})`;
-      document.getElementById('fd-inhouse').innerHTML = q.inHouse.length
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.inHouse.map((r) => queueRowHtml(r, r.status === 'checked_in' ? `<button type="button" class="btn secondary" style="font-size:12px;padding:5px 9px;margin-right:4px" onclick="fdExtend('${r.id}','${r.checkOutDate}')">Extend</button><button type="button" class="btn" style="font-size:12px;padding:5px 9px" onclick="fdCheckOut('${r.id}')">Check Out</button>` : `<span class="muted">Confirmed stay</span>`)).join('')}</tbody></table>`
-        : `<p class="muted">No in-house guests for ${vd}.</p>`;
+      document.getElementById('inh-title').textContent = `In House: ${fmtLongDate(vd)}`;
+      document.getElementById('inh-prop-label').textContent = state.session.activeProperty.name;
+      listCache.inh = q.inHouse;
+      renderBucket('inh');
     }
 
     async function loadDepartures() {
       const vd = activeViewDate();
       const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
-      document.getElementById('dep-title').textContent = `Departures — ${vd} (${q.departures.length})`;
-      document.getElementById('fd-departures').innerHTML = q.departures.length
-        ? `<table><thead><tr><th>Conf #</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.departures.map((r) => queueRowHtml(r, r.status === 'checked_in' ? `<button type="button" class="btn" style="font-size:12px;padding:5px 10px" onclick="fdCheckOut('${r.id}')">Check Out</button>` : `<span class="muted">${r.status}</span>`)).join('')}</tbody></table>`
-        : `<p class="muted">No departures scheduled for ${vd}.</p>`;
+      document.getElementById('dep-title').textContent = `Departures: ${fmtLongDate(vd)}`;
+      document.getElementById('dep-prop-label').textContent = state.session.activeProperty.name;
+      listCache.dep = q.departures;
+      renderBucket('dep');
+    }
+
+    async function loadCheckedOut() {
+      const vd = activeViewDate();
+      const q = await api(`/api/v1/front-desk/queues?date=${encodeURIComponent(vd)}`);
+      document.getElementById('co-title').textContent = `${q.isToday ? "Today's " : ''}Checked Out Guests List: ${fmtLongDate(vd)}`;
+      document.getElementById('co-prop-label').textContent = state.session.activeProperty.name;
+      listCache.co = q.checkedOut || [];
+      renderBucket('co');
+    }
+
+    function queueRowHtml(r, actionHtml) {
+      return `<tr><td><strong>${r.confirmationNumber}</strong></td><td>${r.guestDisplay}</td><td>${r.roomTypeCode}${r.assignedRoomNumber ? ` · #${r.assignedRoomNumber}` : ' · unassigned'}</td><td>${r.checkInDate} → ${r.checkOutDate} (${r.nightsCount}n)</td><td><span class="pill ${r.status === 'checked_in' ? 'ok' : r.status === 'confirmed' ? 'warn' : 'err'}">${r.status}</span></td><td>${actionHtml}</td></tr>`;
     }
 
     async function loadExceptions() {

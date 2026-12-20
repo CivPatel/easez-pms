@@ -300,8 +300,45 @@ export class ReservationService {
     const guest = this.store.guests.get(r.guestId);
     const roomType = this.store.roomTypes.get(r.roomTypeId);
     const room = r.assignedRoomId ? this.store.rooms.get(r.assignedRoomId) : undefined;
+    const prop = this.store.properties.get(r.propertyId);
+    const ratePlan = this.store.ratePlans.get(r.ratePlanId);
     const snapshots = this.store.getRateSnapshotsForReservation(r.propertyId, r.id);
     const timeline = this.store.getReservationEvents(r.propertyId, r.id);
+
+    // Live room condition label (matches front-desk Ready / Clean / Dirty / OOO badges)
+    let roomCondition = 'Unassigned';
+    if (room) {
+      if (room.operationalStatus === 'out_of_order') roomCondition = 'OOO';
+      else if (room.cleanlinessStatus === 'dirty') roomCondition = 'Dirty';
+      else if (room.cleanlinessStatus === 'cleaning_in_progress') roomCondition = 'Cleaning';
+      else if (prop?.inspectionRequired && room.cleanlinessStatus !== 'inspected') roomCondition = 'Clean';
+      else roomCondition = 'Ready';
+    }
+
+    // Live folio balance & payment method
+    let folioBalanceMinor = r.quotedTotalMinor;
+    let paymentType = 'Unpaid';
+    for (const f of this.store.folios.values()) {
+      if (f.propertyId === r.propertyId && f.reservationId === r.id) {
+        const entries = this.store.getFolioEntries(r.propertyId, f.id);
+        if (entries.length > 0) {
+          folioBalanceMinor = entries.reduce((acc, e) => acc + e.amountMinor, 0n);
+        }
+        const latestPay = Array.from(this.store.payments.values())
+          .filter((p) => p.propertyId === r.propertyId && p.folioId === f.id && !p.isRefund && p.status === 'completed')
+          .at(-1);
+        if (latestPay) {
+          paymentType = latestPay.method === 'cash' ? 'Cash' : latestPay.method === 'external_card_terminal' ? 'Credit Card' : latestPay.method;
+        }
+        break;
+      }
+    }
+
+    const nightsCount = Math.max(
+      Math.round((new Date(`${r.checkOutDate}T00:00:00.000Z`).getTime() - new Date(`${r.checkInDate}T00:00:00.000Z`).getTime()) / 86400000),
+      1,
+    );
+
     return {
       ...r,
       quotedSubtotalMinor: r.quotedSubtotalMinor.toString(),
@@ -310,11 +347,20 @@ export class ReservationService {
       depositRequiredMinor: r.depositRequiredMinor.toString(),
       assessedFeeMinor: r.assessedFeeMinor.toString(),
       guestName: guest ? `${guest.firstName} ${guest.lastName}` : 'Unknown Guest',
+      guestDisplay: guest ? `${guest.lastName}, ${guest.firstName}` : 'Unknown Guest',
       guestEmail: guest?.email ?? null,
       guestPhone: guest?.phone ?? null,
+      guestCity: guest?.city ?? '',
+      guestPostalCode: guest?.postalCode ?? '',
+      guestStateRegion: guest?.stateRegion ?? '',
       roomTypeName: roomType?.name ?? 'Unknown Type',
       roomTypeCode: roomType?.code ?? '',
+      ratePlanCode: ratePlan?.code ?? '',
       assignedRoomNumber: room?.roomNumber ?? null,
+      roomCondition,
+      nightsCount,
+      paymentType,
+      folioBalanceMinor: folioBalanceMinor.toString(),
       rateSnapshots: snapshots.map((s) => ({
         ...s,
         originalRateMinor: s.originalRateMinor.toString(),

@@ -146,8 +146,13 @@ export class FrontDeskService {
         (r.status === 'checked_in' && r.checkOutDate < viewDate) || // overstay
         (r.status === 'confirmed' && r.checkInDate === viewDate && !r.assignedRoomId), // unassigned arrival
     );
+    const checkedOut = all.filter(
+      (r) =>
+        r.status === 'checked_out' &&
+        (r.checkOutDate === viewDate || (r.actualCheckOutAt ?? '').startsWith(viewDate)),
+    );
 
-    return { businessDate: bizDate, viewDate, isToday, arrivals, inHouse, departures, exceptions };
+    return { businessDate: bizDate, viewDate, isToday, arrivals, inHouse, departures, checkedOut, exceptions };
   }
 
   // ---------------------------------------------------------------------------
